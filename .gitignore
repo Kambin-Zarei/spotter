@@ -1,0 +1,17 @@
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv
+
+# Frontend
+node_modules/
+frontend/dist/
+
+
+# Environment / Secrets
+.env
+.env.*
+!.env.example
