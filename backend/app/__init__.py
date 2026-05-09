@@ -1,8 +1,8 @@
 from flask import Flask
 from app.config import config
 from app.extensions import db, jwt, cache, limiter
-from app.auth import auth_bp
-from app.events import events_bp
+from app.auth import auth_bp, routes as auth_routes
+from app.events import events_bp, routes as events_routes
 
 
 def create_app(config_name):
