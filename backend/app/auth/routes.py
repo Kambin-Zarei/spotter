@@ -32,6 +32,7 @@ def register():
         db.session.commit()
 
     except IntegrityError:
+        db.session.rollback()
         return jsonify({"error": "Email address already registered"}), 400
 
     return jsonify({"message": "Account created"}), 201
