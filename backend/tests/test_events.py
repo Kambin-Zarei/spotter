@@ -1,0 +1,137 @@
+from datetime import datetime, timedelta, timezone
+import pytest
+
+event = {
+    "title": "Trivia Night",
+    "description": "",
+    "coordinates": [-73.9857, 40.7484],
+    "event_time": (datetime.now(timezone.utc) + timedelta(hours=5)).isoformat(),
+    "category": "Extracurricular",
+}
+
+
+@pytest.fixture
+def auth_headers(client):  # for user A
+    client.post(
+        "/auth/register", json={"email": "test@school.edu", "password": "password123"}
+    )
+    response = client.post(
+        "/auth/login", json={"email": "test@school.edu", "password": "password123"}
+    )
+    token = response.get_json().get("access_token")
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_create_event_success(client, auth_headers):
+    response = client.post("/events/", json=event, headers=auth_headers)
+    assert response.status_code == 201
+
+
+def test_create_event_fail_unauthorized(client):
+    response = client.post("/events/", json=event)
+    assert response.status_code == 401
+
+
+def test_create_event_fail_missing_title(client, auth_headers):
+    invalid_event = event.copy()
+    del invalid_event["title"]
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+
+def test_create_event_fail_unspecified_coordinates(client, auth_headers):
+    invalid_event = event.copy()
+    del invalid_event["coordinates"]
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+
+def test_create_event_fail_invalid_coordinates(client, auth_headers):
+    invalid_event = event.copy()
+    invalid_event["coordinates"] = [-181, 90]
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+    invalid_event["coordinates"] = [180, -91]
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+
+def test_create_event_fail_unspecified_time(client, auth_headers):
+    invalid_event = event.copy()
+    del invalid_event["event_time"]
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+
+def test_create_event_fail_time_too_soon(client, auth_headers):
+    invalid_event = event.copy()
+    invalid_event["event_time"] = (
+        datetime.now(timezone.utc) + timedelta(hours=1)
+    ).isoformat()
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+
+def test_create_event_fail_unspecified_category(client, auth_headers):
+    invalid_event = event.copy()
+    del invalid_event["category"]
+    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    assert response.status_code == 400
+
+
+def test_get_event_success(client, auth_headers):
+    event_id = (
+        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+    )
+    stored_event = client.get(f"/events/{event_id}").get_json().get("event")
+    assert stored_event["id"] == event_id
+
+
+def test_get_event_fail_invalid_id(client, auth_headers):
+    event_id = (
+        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+    )
+    response = client.get(f"/events/{0}")
+    assert response.status_code == 404
+
+
+def test_delete_event_success(client, auth_headers):
+    event_id = (
+        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+    )
+    response = client.delete(f"/events/{event_id}", headers=auth_headers)
+    assert response.status_code == 204
+
+
+def test_delete_event_fail_unauthorized(client, auth_headers):
+    event_id = (
+        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+    )
+    response = client.delete(f"/events/{event_id}")
+    assert response.status_code == 401
+
+
+def test_delete_event_fail_forbidden(client, auth_headers):
+    client.post(
+        "/auth/register", json={"email": "userb@school.edu", "password": "passwordabc"}
+    )
+    response = client.post(
+        "/auth/login", json={"email": "userb@school.edu", "password": "passwordabc"}
+    )
+    user_b_token = response.get_json().get("access_token")
+    user_b_auth_headers = {"Authorization": f"Bearer {user_b_token}"}
+    event_id = (
+        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+    )
+
+    response = client.delete(f"/events/{event_id}", headers=user_b_auth_headers)
+    assert response.status_code == 403
+
+
+def test_delete_event_fail_invalid_id(client, auth_headers):
+    event_id = (
+        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+    )
+    response = client.delete(f"/events/{0}", headers=auth_headers)
+    assert response.status_code == 404
