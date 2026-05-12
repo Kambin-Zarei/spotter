@@ -1,7 +1,9 @@
 from app import create_app
 from app.extensions import db
+from dotenv import load_dotenv
 from sqlalchemy import text
 
+load_dotenv("backend/.env")
 app = create_app("development")
 
 
@@ -14,4 +16,4 @@ def initdb():
 
 
 if __name__ == "__main__":
-    app.run()
+    app.run(port=8080)

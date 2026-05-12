@@ -15,6 +15,9 @@ class Config:
 class DevConfig(Config):
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = "postgresql://localhost/spotter_dev"
+    JWT_SECRET_KEY = os.environ.get(
+        "JWT_SECRET_KEY", "dev-secret-key-that-is-long-enough"
+    )
 
 
 class ProdConfig(Config):
