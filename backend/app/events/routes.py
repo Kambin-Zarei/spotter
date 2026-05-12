@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 from flask import jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from geoalchemy2 import WKTElement
+from geoalchemy2.functions import ST_DWithin
 
 
 @events_bp.route("/", methods=["POST"])
@@ -19,15 +20,10 @@ def create_event():
         description = ""
 
     coordinates = data.get("coordinates")
-    if coordinates is None or len(coordinates) != 2:
-        return jsonify(
-            {"error": "must specify coordinates in the form [longitude, latitude]"}
-        ), 400
-    lng, lat = coordinates  # longitude and latitude respectively
-    if lng is None or lng < -180 or lng > 180:
-        return jsonify({"error": f"longitude {lng} is not in range [-180, 180]"}), 400
-    if lat is None or lat < -90 or lat > 90:
-        return jsonify({"error": f"latitude {lat} is not in range [-90, 90]"}), 400
+    error = validate_coordinates(coordinates)
+    if error:
+        return jsonify({"error": error}), 400
+    lng, lat = coordinates
     event_time = data.get("event_time")
     if event_time is None:
         return jsonify({"error": "must specify event date/time"}), 400
@@ -84,3 +80,61 @@ def delete_event(event_id):
     db.session.delete(event)
     db.session.commit()
     return jsonify({"message": "deleted event"}), 204
+
+
+@events_bp.route("/nearby", methods=["GET"])
+def get_nearby_events():
+    try:
+        lng = float(request.args.get("longitude"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "longitude must be a number"}), 400
+    try:
+        lat = float(request.args.get("latitude"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "latitude must be a number"}), 400
+
+    error = validate_coordinates([lng, lat])
+
+    if error:
+        return jsonify({"error": error}), 400
+
+    try:
+        radius = float(request.args.get("radius_meters"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "radius must be a number"}), 400
+    if radius <= 0:
+        return jsonify(
+            {"error": "must specify non-zero, non-negative radius (in meters)"}
+        ), 400
+
+    point = WKTElement(f"POINT({lng} {lat})", srid=4326)
+    nearby_events = (
+        db.session.execute(
+            db.select(Event).where(ST_DWithin(Event.coordinates, point, radius))
+        )
+        .scalars()
+        .all()
+    )
+
+    return jsonify(
+        {
+            "message": f"{len(nearby_events)} events found in a {radius:.2f} meter radius",
+            "events": [e.to_dict() for e in nearby_events],
+        }
+    ), 200
+
+
+def validate_coordinates(coordinates):
+    if coordinates is None or len(coordinates) != 2:
+        return "must specify coordinates in the form [longitude, latitude]"
+    lng, lat = coordinates
+    if lng is None:
+        return "must specify longitude in range [-180, 180]"
+    if lng < -180 or lng > 180:
+        return f"longitude {lng} is not in range [-180, 180]"
+    if lat is None:
+        return "must specify latitude in range [-90, 90]"
+    if lat < -90 or lat > 90:
+        return f"latitude {lat} is not in range [-90, 90]"
+
+    return None
