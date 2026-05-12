@@ -28,8 +28,11 @@ def create_event():
         return jsonify({"error": f"longitude {lng} is not in range [-180, 180]"}), 400
     if lat is None or lat < -90 or lat > 90:
         return jsonify({"error": f"latitude {lat} is not in range [-90, 90]"}), 400
+    event_time = data.get("event_time")
+    if event_time is None:
+        return jsonify({"error": "must specify event date/time"}), 400
     try:
-        event_time = datetime.fromisoformat(data.get("event_time"))
+        event_time = datetime.fromisoformat(event_time)
     except ValueError:
         return jsonify({"error": "invalid event time format"}), 400
     if event_time.tzinfo is None:
@@ -54,7 +57,7 @@ def create_event():
     )
     db.session.add(event)
     db.session.commit()
-    return jsonify({"message": "created event"}), 201
+    return jsonify({"id": event.id, "message": "created event"}), 201
 
 
 @events_bp.route("/<int:event_id>", methods=["GET"])
@@ -64,7 +67,7 @@ def get_event(event_id):
     ).scalar_one_or_none()
     if event is None:
         return jsonify({"error": f"event {event_id} not found"}), 404
-    return jsonify({"message": "obtained event", "event": event}), 200
+    return jsonify({"message": "obtained event", "event": event.to_dict()}), 200
 
 
 @events_bp.route("/<int:event_id>", methods=["DELETE"])

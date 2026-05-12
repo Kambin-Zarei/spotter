@@ -1,6 +1,7 @@
 from app.extensions import db
 from datetime import datetime, timezone
 from geoalchemy2 import Geometry
+from geoalchemy2.shape import to_shape
 
 
 class Event(db.Model):
@@ -14,3 +15,16 @@ class Event(db.Model):
     category = db.Column(db.String(100), nullable=False)
     user_id = db.Column(db.ForeignKey("users.id"))
     created_at = db.Column(db.DateTime, default=datetime.now(timezone.utc))
+
+    def to_dict(self):
+        shape = to_shape(self.coordinates)
+        return {
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+            "coordinates": [shape.x, shape.y],
+            "event_time": self.event_time.isoformat(),
+            "category": self.category,
+            "user_id": self.user_id,
+            "created_at": self.created_at.isoformat(),
+        }
