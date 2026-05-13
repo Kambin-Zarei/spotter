@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import copy
 import pytest
 
 event = {
@@ -33,21 +34,21 @@ def test_create_event_fail_unauthorized(client):
 
 
 def test_create_event_fail_missing_title(client, auth_headers):
-    invalid_event = event.copy()
+    invalid_event = copy.deepcopy(event)
     del invalid_event["title"]
     response = client.post("/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 400
 
 
 def test_create_event_fail_unspecified_coordinates(client, auth_headers):
-    invalid_event = event.copy()
+    invalid_event = copy.deepcopy(event)
     del invalid_event["coordinates"]
     response = client.post("/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 400
 
 
 def test_create_event_fail_invalid_coordinates(client, auth_headers):
-    invalid_event = event.copy()
+    invalid_event = copy.deepcopy(event)
     invalid_event["coordinates"] = [-181, 90]
     response = client.post("/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 400
@@ -58,14 +59,14 @@ def test_create_event_fail_invalid_coordinates(client, auth_headers):
 
 
 def test_create_event_fail_unspecified_time(client, auth_headers):
-    invalid_event = event.copy()
+    invalid_event = copy.deepcopy(event)
     del invalid_event["event_time"]
     response = client.post("/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 400
 
 
 def test_create_event_fail_time_too_soon(client, auth_headers):
-    invalid_event = event.copy()
+    invalid_event = copy.deepcopy(event)
     invalid_event["event_time"] = (
         datetime.now(timezone.utc) + timedelta(hours=1)
     ).isoformat()
@@ -74,7 +75,7 @@ def test_create_event_fail_time_too_soon(client, auth_headers):
 
 
 def test_create_event_fail_unspecified_category(client, auth_headers):
-    invalid_event = event.copy()
+    invalid_event = copy.deepcopy(event)
     del invalid_event["category"]
     response = client.post("/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 400
@@ -135,3 +136,76 @@ def test_delete_event_fail_invalid_id(client, auth_headers):
     )
     response = client.delete(f"/events/{0}", headers=auth_headers)
     assert response.status_code == 404
+
+
+def test_get_nearby_events_success(client, auth_headers):
+    event_ids = []
+    ref_lng, ref_lat = event.get("coordinates")
+    for distance in [0, 500, 2000]:
+        new_event = copy.deepcopy(event)
+        new_event["coordinates"][1] = ref_lat + (distance / 111000)
+        event_ids.append(
+            client.post("/events/", json=new_event, headers=auth_headers)
+            .get_json()
+            .get("id")
+        )
+    nearby_events = (
+        client.get(
+            f"/events/nearby?longitude={ref_lng}&latitude={ref_lat}&radius_meters=1000"
+        )
+        .get_json()
+        .get("events")
+    )
+
+    assert len(nearby_events) == 2
+    for ev in nearby_events:
+        assert ev.get("id") in event_ids
+
+
+def test_get_nearby_events_success_none_found(client, auth_headers):
+    nearby_events = (
+        client.get("/events/nearby?longitude=0&latitude=0&radius_meters=1000000")
+        .get_json()
+        .get("events")
+    )
+    assert len(nearby_events) == 0
+
+
+def test_get_nearby_events_fail_missing_params(client, auth_headers):
+    response = client.get("/events/nearby?longitude=0&latitude=0")
+    assert response.status_code == 400
+
+    response = client.get("/events/nearby?longitude=0&radius_meters=1000000")
+    assert response.status_code == 400
+
+    response = client.get("/events/nearby?latitude=0&radius_meters=1000000")
+    assert response.status_code == 400
+
+
+def test_get_nearby_events_fail_invalid_radius(client, auth_headers):
+    response = client.get("/events/nearby?longitude=0&latitude=0&radius_meters=0")
+    assert response.status_code == 400
+    response = client.get("/events/nearby?longitude=0&latitude=0&radius_meters=-1")
+    assert response.status_code == 400
+
+
+def test_get_nearby_events_fail_longitude_out_of_range(client, auth_headers):
+    response = client.get(
+        "/events/nearby?longitude=-181&latitude=0&radius_meters=1000000"
+    )
+    assert response.status_code == 400
+    response = client.get(
+        "/events/nearby?longitude=181&latitude=0&radius_meters=1000000"
+    )
+    assert response.status_code == 400
+
+
+def test_get_nearby_events_fail_latitude_out_of_range(client):
+    response = client.get(
+        "/events/nearby?longitude=0&latitude=-91&radius_meters=1000000"
+    )
+    assert response.status_code == 400
+    response = client.get(
+        "/events/nearby?longitude=0&latitude=91&radius_meters=1000000"
+    )
+    assert response.status_code == 400
