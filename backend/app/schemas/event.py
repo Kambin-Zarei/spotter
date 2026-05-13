@@ -1,0 +1,65 @@
+from app.events.constants import MIN_EVENT_DURATION, MIN_EVENT_TIME_DELTA
+from datetime import datetime, timedelta, timezone
+from geoalchemy2.shape import to_shape
+from marshmallow import (
+    fields,
+    Schema,
+    validate,
+    validates_schema,
+    ValidationError,
+)
+
+
+class EventSchema(Schema):
+    id = fields.Integer(dump_only=True)
+    title = fields.String(required=True)
+    description = fields.String(load_default="")
+    event_time = fields.AwareDateTime(
+        required=True,
+        format="iso",
+        default_timezone=timezone.utc,
+        validate=validate.Range(
+            min=(datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA)
+        ),
+    )
+    duration_minutes = fields.Integer(
+        required=True, validate=validate.Range(min=MIN_EVENT_DURATION)
+    )
+    category = fields.String(required=True)
+    user_id = fields.Integer(dump_only=True)
+    created_at = fields.DateTime(dump_only=True)
+
+
+class CreateEventSchema(EventSchema):
+    coordinates = fields.List(fields.Float(), required=True)
+
+    @validates_schema
+    def validate_coordinates(self, data, **kwargs):
+        if data["coordinates"] is None or len(data["coordinates"]) != 2:
+            raise ValidationError("must specify [longitude, latitude]")
+        lng, lat = data["coordinates"]
+        if lng < -180 or lng > 180:
+            raise ValidationError(f"longitude {lng} is not in range [-180, 180]")
+        if lat < -90 or lat > 90:
+            raise ValidationError(f"latitude {lat} is not in range [-90, 90]")
+
+
+class EventResponseSchema(EventSchema):
+    coordinates = fields.Method("serialize_coordinates")
+
+    def serialize_coordinates(self, obj):
+        shape = to_shape(obj.coordinates)
+        return [shape.x, shape.y]
+
+
+class NearbyEventsQuerySchema(Schema):
+    longitude = fields.Float(required=True, validate=validate.Range(min=-180, max=180))
+    latitude = fields.Float(required=True, validate=validate.Range(min=-90, max=90))
+    radius_meters = fields.Float(
+        required=True, validate=validate.Range(min=0, min_inclusive=False)
+    )
+
+
+class NearbyEventsResponseSchema(Schema):
+    message = fields.String()
+    events = fields.List(fields.Nested(EventResponseSchema))
