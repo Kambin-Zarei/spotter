@@ -12,6 +12,12 @@ class Config:
     REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
     CACHE_TYPE = "RedisCache"
     CACHE_REDIS_URL = REDIS_URL
+    API_TITLE = "Spotter API"
+    API_VERSION = "v1"
+    OPENAPI_VERSION = "3.2.0"
+    OPENAPI_URL_PREFIX = "/docs"
+    OPENAPI_SWAGGER_UI_PATH = "/swagger-ui"
+    OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
 
 
 class DevConfig(Config):

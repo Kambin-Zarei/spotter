@@ -1,61 +1,48 @@
-from app.auth import auth_bp
+from app.auth import auth_bp as bp
 from app.extensions import db, limiter
 from app.models import User
+from app.schemas.auth import AuthSuccessSchema, LoginSchema, RegisterSchema
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
-from flask import jsonify, request
 from flask_jwt_extended import create_access_token
+from flask_smorest import abort
 from sqlalchemy.exc import IntegrityError
 
-import re
-
-EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.edu$")
 password_hasher = PasswordHasher()
 
 
-@auth_bp.route("/register", methods=["POST"])
+@bp.route("/register", methods=["POST"])
+@bp.arguments(RegisterSchema)
+@bp.response(201)
 @limiter.limit("5 per minute")
-def register():
-    data = request.get_json()
-    email = data.get("email")
-    if not EMAIL_REGEX.match(email):
-        return jsonify({"error": "Must use a valid .edu email address"}), 400
-
-    password = data.get("password")
-    if len(password) < 8:
-        return jsonify({"error": "Password must be at least 8 characters long"}), 400
-
-    hashed = password_hasher.hash(password)
+def register(register_data):
+    hashed = password_hasher.hash(register_data["password"])
     try:
-        new_user = User(email=email, password_hash=hashed)
+        new_user = User(email=register_data["email"], password_hash=hashed)
         db.session.add(new_user)
         db.session.commit()
-
     except IntegrityError:
         db.session.rollback()
-        return jsonify({"error": "Email address already registered"}), 400
+        abort(400, message="Email address already registered")
+    return
 
-    return jsonify({"message": "Account created"}), 201
 
-
-@auth_bp.route("/login", methods=["POST"])
+@bp.route("/login", methods=["POST"])
+@bp.arguments(LoginSchema)
+@bp.response(200, AuthSuccessSchema)
 @limiter.limit("10 per minute")
-def login():
-    data = request.get_json()
-    email = data.get("email")
-    password = data.get("password")
+def login(login_data):
     user = db.session.execute(
-        db.select(User).where(User.email == email)
+        db.select(User).where(User.email == login_data["email"])
     ).scalar_one_or_none()
     if not user:
-        return jsonify({"error": "Invalid email/password"}), 400
-
+        abort(400, message="Invalid email/password")
     try:
-        password_hasher.verify(user.password_hash, password)
+        password_hasher.verify(user.password_hash, login_data["password"])
     except (VerifyMismatchError, VerificationError, InvalidHashError):
-        return jsonify({"error": "Invalid email/password"}), 400
+        abort(400, message="Invalid email/password")
 
     access_token = create_access_token(
         identity=str(user.id), additional_claims={"role": user.role}
     )
-    return jsonify({"message": "Logged In", "access_token": access_token}), 200
+    return {"access_token": access_token}

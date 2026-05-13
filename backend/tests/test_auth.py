@@ -19,7 +19,7 @@ def test_register_fail_invalid_email(client):
             json={"email": email, "password": "password"},
         )
 
-        assert response.status_code == 400
+        assert response.status_code == 422
 
 
 def test_register_fail_password_length(client):
@@ -27,7 +27,7 @@ def test_register_fail_password_length(client):
         "/auth/register", json={"email": "test123@school.edu", "password": "passwor"}
     )
 
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 def test_register_fail_duplicate_email(client):

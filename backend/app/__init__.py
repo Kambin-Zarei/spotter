@@ -1,10 +1,11 @@
-from flask import Flask
 from app.config import config
 from app.events.constants import STALE_EVENT_CLEANUP_INTERVAL_MINUTES
 from app.extensions import bg_scheduler, db, jwt, cache, limiter
 from app.auth import auth_bp, routes as auth_routes
 from app.events import events_bp, routes as events_routes
 from app.events.jobs import stale_events_cleanup
+from flask import Flask
+from flask_smorest import Api
 
 
 def create_app(config_name):
@@ -24,7 +25,8 @@ def create_app(config_name):
             args=[app],
         )
 
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(events_bp)
+    api = Api(app)
+    api.register_blueprint(auth_bp)
+    api.register_blueprint(events_bp)
 
     return app
