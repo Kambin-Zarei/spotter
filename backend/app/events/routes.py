@@ -1,12 +1,13 @@
 from app.events import events_bp
+from app.events.constants import MIN_EVENT_DURATION, MIN_EVENT_TIME_DELTA
 from app.extensions import cache, db, limiter
-from app.models import User, Event
-from datetime import datetime, timezone, timedelta
+from app.models import Event
+from datetime import datetime, timezone
 from flask import jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from geoalchemy2 import Geography, WKTElement
 from geoalchemy2.functions import ST_DWithin
-from sqlalchemy import cast
+from sqlalchemy import cast, func
 
 
 @events_bp.route("/", methods=["POST"])
@@ -34,12 +35,15 @@ def create_event():
         return jsonify({"error": "invalid event time format"}), 400
     if event_time.tzinfo is None:
         event_time = event_time.replace(tzinfo=timezone.utc)
-    if event_time < (datetime.now(timezone.utc) + timedelta(hours=2)):
+    if event_time < (datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA):
         return jsonify(
             {
                 "error": "event must be scheduled at least 2 hours away from the current time"
             }
         ), 400
+    duration_minutes = data.get("duration_minutes")
+    if duration_minutes is None or duration_minutes < MIN_EVENT_DURATION:
+        return jsonify({"error": "event must be held for at least 15 minutes"}), 400
     category = data.get("category")
     if category is None:
         return jsonify({"error": "must specify category"}), 400
@@ -49,6 +53,7 @@ def create_event():
         description=description,
         coordinates=WKTElement(f"POINT({lng} {lat})", srid=4326),
         event_time=event_time,
+        duration_minutes=duration_minutes,
         category=category,
         user_id=user_id,
     )
@@ -115,7 +120,10 @@ def get_nearby_events():
             db.select(Event).where(
                 ST_DWithin(
                     cast(Event.coordinates, Geography), cast(point, Geography), radius
-                )
+                ),
+                Event.event_time
+                + func.make_interval(0, 0, 0, 0, 0, Event.duration_minutes)
+                > func.now(),
             )
         )
         .scalars()
