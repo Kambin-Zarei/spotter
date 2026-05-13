@@ -1,8 +1,10 @@
 from flask import Flask
 from app.config import config
-from app.extensions import db, jwt, cache, limiter
+from app.events.constants import STALE_EVENT_CLEANUP_INTERVAL_MINUTES
+from app.extensions import bg_scheduler, db, jwt, cache, limiter
 from app.auth import auth_bp, routes as auth_routes
 from app.events import events_bp, routes as events_routes
+from app.events.jobs import stale_events_cleanup
 
 
 def create_app(config_name):
@@ -13,6 +15,14 @@ def create_app(config_name):
     jwt.init_app(app)
     cache.init_app(app)
     limiter.init_app(app)
+    if config_name != "testing":
+        bg_scheduler.start()
+        bg_scheduler.add_job(
+            stale_events_cleanup,
+            "interval",
+            minutes=STALE_EVENT_CLEANUP_INTERVAL_MINUTES,
+            args=[app],
+        )
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(events_bp)

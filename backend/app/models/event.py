@@ -12,9 +12,10 @@ class Event(db.Model):
     description = db.Column(db.Text)
     coordinates = db.Column(Geometry("POINT"), nullable=False)
     event_time = db.Column(db.DateTime, nullable=False)
+    duration_minutes = db.Column(db.Integer, nullable=False)
     category = db.Column(db.String(100), nullable=False)
     user_id = db.Column(db.ForeignKey("users.id"))
-    created_at = db.Column(db.DateTime, default=datetime.now(timezone.utc))
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         shape = to_shape(self.coordinates)
@@ -24,6 +25,7 @@ class Event(db.Model):
             "description": self.description,
             "coordinates": [shape.x, shape.y],
             "event_time": self.event_time.isoformat(),
+            "duration_minutes": self.duration_minutes,
             "category": self.category,
             "user_id": self.user_id,
             "created_at": self.created_at.isoformat(),
