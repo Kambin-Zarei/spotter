@@ -4,8 +4,9 @@ from app.models import User, Event
 from datetime import datetime, timezone, timedelta
 from flask import jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
-from geoalchemy2 import WKTElement
+from geoalchemy2 import Geography, WKTElement
 from geoalchemy2.functions import ST_DWithin
+from sqlalchemy import cast
 
 
 @events_bp.route("/", methods=["POST"])
@@ -110,7 +111,11 @@ def get_nearby_events():
     point = WKTElement(f"POINT({lng} {lat})", srid=4326)
     nearby_events = (
         db.session.execute(
-            db.select(Event).where(ST_DWithin(Event.coordinates, point, radius))
+            db.select(Event).where(
+                ST_DWithin(
+                    cast(Event.coordinates, Geography), cast(point, Geography), radius
+                )
+            )
         )
         .scalars()
         .all()
