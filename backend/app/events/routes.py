@@ -1,5 +1,5 @@
 from app.events import events_bp
-from app.extensions import db, limiter
+from app.extensions import cache, db, limiter
 from app.models import User, Event
 from datetime import datetime, timezone, timedelta
 from flask import jsonify, request
@@ -84,6 +84,7 @@ def delete_event(event_id):
 
 
 @events_bp.route("/nearby", methods=["GET"])
+@cache.cached(query_string=True)
 def get_nearby_events():
     try:
         lng = float(request.args.get("longitude"))
