@@ -10,6 +10,8 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
     REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    CACHE_TYPE = "RedisCache"
+    CACHE_REDIS_URL = REDIS_URL
 
 
 class DevConfig(Config):
@@ -31,6 +33,7 @@ class TestConfig(Config):
         "SQLALCHEMY_DATABASE_URI", "postgresql://localhost/spotter_test"
     )
     JWT_SECRET_KEY = "test-secret-key-that-is-long-enough"
+    CACHE_TYPE = "NullCache"
 
 
 config = {
