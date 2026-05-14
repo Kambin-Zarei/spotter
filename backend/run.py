@@ -13,6 +13,7 @@ def initdb():
         db.session.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
         db.session.commit()
         db.create_all()
+        print("Initialized database")
 
 
 if __name__ == "__main__":
