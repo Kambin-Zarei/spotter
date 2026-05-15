@@ -43,6 +43,7 @@ def login(login_data):
         abort(400, message="Invalid email/password")
 
     access_token = create_access_token(
-        identity=str(user.id), additional_claims={"role": user.role}
+        identity=str(user.id),
+        additional_claims={"email": user.email, "role": user.role},
     )
     return {"access_token": access_token}
