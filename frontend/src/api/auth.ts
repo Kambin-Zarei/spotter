@@ -1,12 +1,12 @@
-import client from './client';
+import client from './client.ts';
 
 export interface AuthData {
-  email: string,
-  password: string,
+  email: string;
+  password: string;
 }
 
 export interface AuthResponse {
-  access_token: string,
+  access_token: string;
 }
 
 export async function register(data: AuthData): Promise<AuthResponse> {
