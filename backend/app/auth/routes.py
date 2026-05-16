@@ -13,18 +13,23 @@ password_hasher = PasswordHasher()
 
 @bp.route("/register", methods=["POST"])
 @bp.arguments(RegisterSchema)
-@bp.response(201)
+@bp.response(201, AuthSuccessSchema)
 @limiter.limit("5 per minute")
 def register(register_data):
     hashed = password_hasher.hash(register_data["password"])
     try:
-        new_user = User(email=register_data["email"], password_hash=hashed)
-        db.session.add(new_user)
+        user = User(email=register_data["email"], password_hash=hashed)
+        db.session.add(user)
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
         abort(400, message="Email address already registered")
-    return
+
+    access_token = create_access_token(
+        identity=str(user.id),
+        additional_claims={"email": user.email, "role": user.role},
+    )
+    return {"access_token": access_token}
 
 
 @bp.route("/login", methods=["POST"])
