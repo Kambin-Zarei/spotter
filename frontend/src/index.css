@@ -1,1 +1,99 @@
-@import "tailwindcss";
+:root {
+  --color-bg: #FFFFFF;
+  --color-bg-alt: #FAE8E8;
+  --color-surface: #F2F2F2;
+  --color-border: #E0E0E0;
+  --color-text: #0A0A0A;
+  --color-text-muted: #666666;
+  --color-accent: #D42020;
+  --color-accent-secondary: #A81818;
+  --color-tag-text: #A81818;
+}
+
+:root[data-theme="dark"] {
+  --color-bg: #0A0A0A;
+  --color-bg-alt: #242424;
+  --color-surface: #141414;
+  --color-border: #242424;
+  --color-text: #FFFFFF;
+  --color-text-muted: #888888;
+  --color-accent: #F5D000;
+  --color-accent-secondary: #FFE140;
+  --color-tag-text: #FFE140;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("./assets/fonts/Cormorant_Garamond/CormorantGaramond-VariableFont_wght.ttf") format("truetype");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("./assets/fonts/EB_Garamond/EBGaramond-VariableFont_wght.ttf") format("truetype");
+  font-weight: 400;
+}
+
+*::before,
+*::after,
+* {
+  box-sizing: border-box;
+  font-family: "EB Garamond", serif;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+blockquote {
+  font-family: "Cormorant Garamond", serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font: inherit;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+input {
+  border-radius: initial;
+  border-style: solid;
+}
+
+/* TODO: Make a compelling focus-visible style */
+/* :focus-visible { */
+/*   outline: 2px solid var(--color-accent); */
+/*   outline-offset: 2px; */
+/* } */
