@@ -5,6 +5,7 @@ from app.auth import auth_bp, routes as auth_routes
 from app.events import events_bp, routes as events_routes
 from app.events.jobs import stale_events_cleanup
 from flask import Flask
+from flask_migrate import Migrate
 from flask_smorest import Api
 
 
@@ -28,5 +29,7 @@ def create_app(config_name):
     api = Api(app)
     api.register_blueprint(auth_bp)
     api.register_blueprint(events_bp)
+
+    Migrate(app, db)
 
     return app

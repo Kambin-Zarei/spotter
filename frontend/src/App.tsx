@@ -12,8 +12,11 @@ export default function App() {
           path="/"
           element={user ? <h1>Home</h1> : <Navigate to="/login" />}
         />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
+        <Route
+          path="/register"
+          element={user ? <Navigate to="/" /> : <Register />}
+        />
       </Routes>
     </>
   );
