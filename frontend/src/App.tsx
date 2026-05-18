@@ -1,12 +1,23 @@
-import { Navigate, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, Routes, Route, useNavigate } from 'react-router-dom';
+import EventsLayout from './components/EventsLayout.tsx';
+import Navbar from './components/Navbar.tsx';
 import { useAuth } from './context/AuthContext.tsx';
+import { setNavigate } from './lib/navigate.ts';
 import { Login } from './pages/Login.tsx';
+import { MyEvents } from './pages/MyEvents.tsx';
 import { Register } from './pages/Register.tsx';
 
 export default function App() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    setNavigate(navigate);
+  }, []);
+
   return (
     <>
+      <Navbar />
       <Routes>
         <Route
           path="/"
@@ -17,6 +28,10 @@ export default function App() {
           path="/register"
           element={user ? <Navigate to="/" /> : <Register />}
         />
+        <Route path="events" element={<EventsLayout />}>
+          <Route path="my-events" element={<MyEvents />} />
+          {/* <Route path="create" element={<CreateEvent />} /> */}
+        </Route>
       </Routes>
     </>
   );

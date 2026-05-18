@@ -1,10 +1,16 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import {
   type AuthData,
   login as auth_login,
   register as auth_register,
-} from '../api/auth';
+} from '../api/auth.ts';
 
 interface User {
   id: number;
@@ -45,6 +51,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const [token, setToken] = useState(localStorage.getItem('access_token'));
   const [loading, setLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onStorage = () => {
+      const t = localStorage.getItem('access_token');
+      if (!t) {
+        setToken(null);
+        setUser(null);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   async function login(data: AuthData) {
     setLoading(true);
