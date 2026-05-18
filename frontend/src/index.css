@@ -25,13 +25,19 @@
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("./assets/fonts/Cormorant_Garamond/CormorantGaramond-VariableFont_wght.ttf") format("truetype");
-  font-weight: 400;
+  font-weight: 100 900;
 }
 
 @font-face {
   font-family: "EB Garamond";
   src: url("./assets/fonts/EB_Garamond/EBGaramond-VariableFont_wght.ttf") format("truetype");
-  font-weight: 400;
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "UnifrakturMaguntia";
+  src: url("./assets/fonts/UnifrakturMaguntia/UnifrakturMaguntia-Regular.ttf") format("truetype");
+  font-weight: 100 900;
 }
 
 *::before,
@@ -48,6 +54,13 @@ body {
   color: var(--color-text);
   min-height: 100vh;
 }
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 
 h1,
 h2,
