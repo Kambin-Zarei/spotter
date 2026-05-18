@@ -1,6 +1,6 @@
 from app.events import events_bp as bp
 from app.extensions import cache, db, limiter
-from app.models import Event
+from app.models import Event, User
 from app.schemas import (
     CreateEventSchema,
     EventResponseSchema,
@@ -12,6 +12,9 @@ from flask_smorest import abort
 from geoalchemy2 import Geography, WKTElement
 from geoalchemy2.functions import ST_DWithin
 from sqlalchemy import cast, func
+from timezonefinder import TimezoneFinder
+
+tf = TimezoneFinder(in_memory=True)
 
 
 @bp.route("/", methods=["POST"])
@@ -21,11 +24,13 @@ from sqlalchemy import cast, func
 def create_event(event_data):
     user_id = int(get_jwt_identity())
     lng, lat = event_data["coordinates"]
+    timezone = tf.timezone_at(lng=lng, lat=lat)
     event = Event(
         title=event_data["title"],
         description=event_data["description"],
         coordinates=WKTElement(f"POINT({lng} {lat})", srid=4326),
         event_time=event_data["event_time"],
+        timezone=timezone,
         duration_minutes=event_data["duration_minutes"],
         category=event_data["category"],
         user_id=user_id,
@@ -33,6 +38,23 @@ def create_event(event_data):
     db.session.add(event)
     db.session.commit()
     return event
+
+
+@bp.route("/my-events", methods=["GET"])
+@bp.response(200, EventResponseSchema(many=True))
+@jwt_required()
+def get_my_events():
+    user_id = int(get_jwt_identity())
+    if not db.session.get(User, user_id):
+        abort(401, message="user not found")
+    events = (
+        db.session.execute(
+            db.select(Event).where(Event.user_id == user_id).order_by(Event.event_time)
+        )
+        .scalars()
+        .all()
+    )
+    return events
 
 
 @bp.route("/<int:event_id>", methods=["GET"])

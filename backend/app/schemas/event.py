@@ -1,5 +1,5 @@
 from app.events.constants import MIN_EVENT_DURATION, MIN_EVENT_TIME_DELTA
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from geoalchemy2.shape import to_shape
 from marshmallow import (
     fields,
@@ -17,7 +17,6 @@ class EventSchema(Schema):
     event_time = fields.AwareDateTime(
         required=True,
         format="iso",
-        default_timezone=timezone.utc,
         validate=validate.Range(
             min=(datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA)
         ),
@@ -32,6 +31,7 @@ class EventSchema(Schema):
 
 class CreateEventSchema(EventSchema):
     coordinates = fields.List(fields.Float(), required=True)
+    timezone = fields.String(required=True)
 
     @validates_schema
     def validate_coordinates(self, data, **kwargs):
@@ -46,6 +46,7 @@ class CreateEventSchema(EventSchema):
 
 class EventResponseSchema(EventSchema):
     coordinates = fields.Method("serialize_coordinates")
+    timezone = fields.String(dump_only=True)
 
     def serialize_coordinates(self, obj):
         shape = to_shape(obj.coordinates)
