@@ -7,6 +7,7 @@ event = {
     "description": "",
     "coordinates": [-73.9857, 40.7484],
     "event_time": (datetime.now(timezone.utc) + timedelta(hours=5)).isoformat(),
+    "timezone": "America/New_York",
     "duration_minutes": 16,
     "category": "Extracurricular",
 }
@@ -15,54 +16,55 @@ event = {
 @pytest.fixture
 def auth_headers(client):  # for user A
     client.post(
-        "/auth/register", json={"email": "test@school.edu", "password": "password123"}
+        "/api/auth/register",
+        json={"email": "test@school.edu", "password": "password123"},
     )
     response = client.post(
-        "/auth/login", json={"email": "test@school.edu", "password": "password123"}
+        "/api/auth/login", json={"email": "test@school.edu", "password": "password123"}
     )
     token = response.get_json().get("access_token")
     return {"Authorization": f"Bearer {token}"}
 
 
 def test_create_event_success(client, auth_headers):
-    response = client.post("/events/", json=event, headers=auth_headers)
+    response = client.post("/api/events/", json=event, headers=auth_headers)
     assert response.status_code == 201
 
 
 def test_create_event_fail_unauthorized(client):
-    response = client.post("/events/", json=event)
+    response = client.post("/api/events/", json=event)
     assert response.status_code == 401
 
 
 def test_create_event_fail_missing_title(client, auth_headers):
     invalid_event = copy.deepcopy(event)
     del invalid_event["title"]
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
 
 def test_create_event_fail_unspecified_coordinates(client, auth_headers):
     invalid_event = copy.deepcopy(event)
     del invalid_event["coordinates"]
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
 
 def test_create_event_fail_invalid_coordinates(client, auth_headers):
     invalid_event = copy.deepcopy(event)
     invalid_event["coordinates"] = [-181, 90]
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
     invalid_event["coordinates"] = [180, -91]
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
 
 def test_create_event_fail_unspecified_time(client, auth_headers):
     invalid_event = copy.deepcopy(event)
     del invalid_event["event_time"]
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
 
@@ -71,71 +73,84 @@ def test_create_event_fail_time_too_soon(client, auth_headers):
     invalid_event["event_time"] = (
         datetime.now(timezone.utc) + timedelta(hours=1)
     ).isoformat()
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
 
 def test_create_event_fail_unspecified_category(client, auth_headers):
     invalid_event = copy.deepcopy(event)
     del invalid_event["category"]
-    response = client.post("/events/", json=invalid_event, headers=auth_headers)
+    response = client.post("/api/events/", json=invalid_event, headers=auth_headers)
     assert response.status_code == 422
 
 
 def test_get_event_success(client, auth_headers):
     event_id = (
-        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+        client.post("/api/events/", json=event, headers=auth_headers)
+        .get_json()
+        .get("id")
     )
-    stored_event_id = client.get(f"/events/{event_id}").get_json().get("id")
+    stored_event_id = client.get(f"/api/events/{event_id}").get_json().get("id")
     assert stored_event_id == event_id
 
 
 def test_get_event_fail_invalid_id(client, auth_headers):
     event_id = (
-        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+        client.post("/api/events/", json=event, headers=auth_headers)
+        .get_json()
+        .get("id")
     )
-    response = client.get(f"/events/{0}")
+    response = client.get(f"/api/events/{0}")
     assert response.status_code == 404
 
 
 def test_delete_event_success(client, auth_headers):
     event_id = (
-        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+        client.post("/api/events/", json=event, headers=auth_headers)
+        .get_json()
+        .get("id")
     )
-    response = client.delete(f"/events/{event_id}", headers=auth_headers)
+    response = client.delete(f"/api/events/{event_id}", headers=auth_headers)
     assert response.status_code == 204
 
 
 def test_delete_event_fail_unauthorized(client, auth_headers):
     event_id = (
-        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+        client.post("/api/events/", json=event, headers=auth_headers)
+        .get_json()
+        .get("id")
     )
-    response = client.delete(f"/events/{event_id}")
+    response = client.delete(f"/api/events/{event_id}")
     assert response.status_code == 401
 
 
 def test_delete_event_fail_forbidden(client, auth_headers):
     client.post(
-        "/auth/register", json={"email": "userb@school.edu", "password": "passwordabc"}
+        "/api/auth/register",
+        json={"email": "userb@school.edu", "password": "passwordabc"},
     )
     response = client.post(
-        "/auth/login", json={"email": "userb@school.edu", "password": "passwordabc"}
+        "/api/auth/login", json={"email": "userb@school.edu", "password": "passwordabc"}
     )
     user_b_token = response.get_json().get("access_token")
     user_b_auth_headers = {"Authorization": f"Bearer {user_b_token}"}
     event_id = (
-        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+        client.post("/api/events/", json=event, headers=auth_headers)
+        .get_json()
+        .get("id")
     )
 
-    response = client.delete(f"/events/{event_id}", headers=user_b_auth_headers)
+    response = client.delete(f"/api/events/{event_id}", headers=user_b_auth_headers)
     assert response.status_code == 403
 
 
 def test_delete_event_fail_invalid_id(client, auth_headers):
     event_id = (
-        client.post("/events/", json=event, headers=auth_headers).get_json().get("id")
+        client.post("/api/events/", json=event, headers=auth_headers)
+        .get_json()
+        .get("id")
     )
-    response = client.delete(f"/events/{0}", headers=auth_headers)
+    response = client.delete(f"/api/events/{0}", headers=auth_headers)
     assert response.status_code == 404
 
 
@@ -146,13 +161,13 @@ def test_get_nearby_events_success(client, auth_headers):
         new_event = copy.deepcopy(event)
         new_event["coordinates"][1] = ref_lat + (distance / 111000)
         event_ids.append(
-            client.post("/events/", json=new_event, headers=auth_headers)
+            client.post("/api/events/", json=new_event, headers=auth_headers)
             .get_json()
             .get("id")
         )
     nearby_events = (
         client.get(
-            f"/events/nearby?longitude={ref_lng}&latitude={ref_lat}&radius_meters=1000"
+            f"/api/events/nearby?longitude={ref_lng}&latitude={ref_lat}&radius_meters=1000"
         )
         .get_json()
         .get("events")
@@ -165,7 +180,7 @@ def test_get_nearby_events_success(client, auth_headers):
 
 def test_get_nearby_events_success_none_found(client, auth_headers):
     nearby_events = (
-        client.get("/events/nearby?longitude=0&latitude=0&radius_meters=1000000")
+        client.get("/api/events/nearby?longitude=0&latitude=0&radius_meters=1000000")
         .get_json()
         .get("events")
     )
@@ -173,40 +188,40 @@ def test_get_nearby_events_success_none_found(client, auth_headers):
 
 
 def test_get_nearby_events_fail_missing_params(client, auth_headers):
-    response = client.get("/events/nearby?longitude=0&latitude=0")
+    response = client.get("/api/events/nearby?longitude=0&latitude=0")
     assert response.status_code == 422
 
-    response = client.get("/events/nearby?longitude=0&radius_meters=1000000")
+    response = client.get("/api/events/nearby?longitude=0&radius_meters=1000000")
     assert response.status_code == 422
 
-    response = client.get("/events/nearby?latitude=0&radius_meters=1000000")
+    response = client.get("/api/events/nearby?latitude=0&radius_meters=1000000")
     assert response.status_code == 422
 
 
 def test_get_nearby_events_fail_invalid_radius(client, auth_headers):
-    response = client.get("/events/nearby?longitude=0&latitude=0&radius_meters=0")
+    response = client.get("/api/events/nearby?longitude=0&latitude=0&radius_meters=0")
     assert response.status_code == 422
-    response = client.get("/events/nearby?longitude=0&latitude=0&radius_meters=-1")
+    response = client.get("/api/events/nearby?longitude=0&latitude=0&radius_meters=-1")
     assert response.status_code == 422
 
 
 def test_get_nearby_events_fail_longitude_out_of_range(client, auth_headers):
     response = client.get(
-        "/events/nearby?longitude=-181&latitude=0&radius_meters=1000000"
+        "/api/events/nearby?longitude=-181&latitude=0&radius_meters=1000000"
     )
     assert response.status_code == 422
     response = client.get(
-        "/events/nearby?longitude=181&latitude=0&radius_meters=1000000"
+        "/api/events/nearby?longitude=181&latitude=0&radius_meters=1000000"
     )
     assert response.status_code == 422
 
 
 def test_get_nearby_events_fail_latitude_out_of_range(client):
     response = client.get(
-        "/events/nearby?longitude=0&latitude=-91&radius_meters=1000000"
+        "/api/events/nearby?longitude=0&latitude=-91&radius_meters=1000000"
     )
     assert response.status_code == 422
     response = client.get(
-        "/events/nearby?longitude=0&latitude=91&radius_meters=1000000"
+        "/api/events/nearby?longitude=0&latitude=91&radius_meters=1000000"
     )
     assert response.status_code == 422
