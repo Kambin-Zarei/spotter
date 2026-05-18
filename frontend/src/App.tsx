@@ -4,6 +4,7 @@ import EventsLayout from './components/EventsLayout.tsx';
 import Navbar from './components/Navbar.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { setNavigate } from './lib/navigate.ts';
+import { CreateEvent } from './pages/CreateEvent.tsx';
 import { Login } from './pages/Login.tsx';
 import { MyEvents } from './pages/MyEvents.tsx';
 import { Register } from './pages/Register.tsx';
@@ -30,7 +31,7 @@ export default function App() {
         />
         <Route path="events" element={<EventsLayout />}>
           <Route path="my-events" element={<MyEvents />} />
-          {/* <Route path="create" element={<CreateEvent />} /> */}
+          <Route path="create" element={<CreateEvent />} />
         </Route>
       </Routes>
     </>

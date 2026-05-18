@@ -28,6 +28,8 @@ def create_event(event_data):
     event = Event(
         title=event_data["title"],
         description=event_data["description"],
+        location=event_data["location"],
+        room=event_data.get("room"),
         coordinates=WKTElement(f"POINT({lng} {lat})", srid=4326),
         event_time=event_data["event_time"],
         timezone=timezone,
