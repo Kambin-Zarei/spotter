@@ -1,0 +1,271 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 10px 30px 30px 30px;
+}
+
+.title {
+  font-size: 45px;
+  font-weight: bold;
+  font-style: italic;
+}
+
+.sub {
+  margin-bottom: 2rem;
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 4rem;
+  align-items: start;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.input {
+  width: 100%;
+  border: none;
+  border-bottom: 1.5px solid var(--color-accent);
+  padding: 8px 0;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: transparent;
+  outline: none;
+  transition: border-bottom-width 100ms ease;
+
+  &:focus {
+    border-bottom-width: 3px;
+  }
+
+  &::placeholder {
+    color: var(--color-border);
+    font-style: italic;
+  }
+}
+
+.textarea {
+  width: 100%;
+  border: none;
+  border-bottom: 1.5px solid var(--color-accent);
+  padding: 8px 0;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: transparent;
+  outline: none;
+  resize: none;
+  transition: border-bottom-width 100ms ease;
+
+  &:focus {
+    border-bottom-width: 3px;
+  }
+
+  &::placeholder {
+    color: var(--color-border);
+    font-style: italic;
+  }
+}
+
+.select {
+  width: 100%;
+  border: none;
+  border-bottom: 1.5px solid var(--color-accent);
+  padding: 8px 0;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: transparent;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  transition: border-bottom-width 100ms ease;
+
+  &:focus {
+    border-bottom-width: 3px;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+.autocompleteWrapper {
+  position: relative;
+}
+
+.autocompleteDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  border: 0.5px solid var(--color-border);
+  background: var(--color-bg);
+  z-index: 10;
+}
+
+.autocompleteItem {
+  border-bottom: 0.5px solid var(--color-border);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    color: var(--color-accent);
+  }
+}
+
+.submit {
+  display: block;
+  margin-top: 1rem;
+  border: none;
+  border-bottom: 1.5px solid var(--color-accent);
+  padding: 12px 0;
+  font-size: 0.7rem;
+  font-family: inherit;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--color-accent);
+  background: transparent;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+
+  &:active {
+    opacity: 0.6;
+  }
+}
+
+.preview {
+  position: sticky;
+  top: 1rem;
+}
+
+.previewCard {
+  border-left: 2px solid var(--color-accent);
+  padding-left: 1.5rem;
+}
+
+.previewCategory {
+  margin-bottom: 6px;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.previewTitle {
+  margin-bottom: 4px;
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--color-text);
+}
+
+.previewLocation {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin-top: 7px;
+}
+
+.previewTime {
+  margin-top: 7px;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.previewAddress {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.previewRoom {
+  margin: 5px 0;
+  font-size: 0.75rem;
+  color: var(--color-accent-secondary);
+}
+
+.previewEmpty {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.successBanner {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--color-accent-secondary);
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--color-accent-secondary);
+}
+
+.successTimerBar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--color-accent-secondary);
+  animation: shrink 5s linear forwards;
+}
+
+@keyframes shrink {
+  from {
+    width: 100%;
+  }
+
+  to {
+    width: 0%;
+  }
+}
+
+.successClose {
+  margin-left: auto;
+  border: none;
+  font-size: 1.2rem;
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 100ms ease;
+
+  &:hover {
+    opacity: 1;
+  }
+}

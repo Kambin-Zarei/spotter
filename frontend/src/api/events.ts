@@ -3,16 +3,18 @@ import client from './client.ts';
 export interface CreateEventData {
   title: string;
   description: string | null;
-  event_time: string;
-  timezone: string;
-  duration_minutes: number;
+  location: string;
+  room: string | null;
   coordinates: [number, number];
+  event_time: string;
+  duration_minutes: number;
   category: string;
 }
 
 export interface EventResponse extends CreateEventData {
   id: number;
   user_id: number;
+  timezone: string;
   created_at: string;
 }
 
@@ -24,7 +26,7 @@ export interface NearbyEventsResponse {
 export async function createEvent(
   data: CreateEventData,
 ): Promise<EventResponse> {
-  const res = await client.post('/events', data);
+  const res = await client.post('/events/', data);
   return res.data;
 }
 

@@ -22,6 +22,24 @@
   --color-tag-text: #FFE140;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-accent-secondary) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--color-accent-secondary);
+}
+
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("./assets/fonts/Cormorant_Garamond/CormorantGaramond-VariableFont_wght.ttf") format("truetype");
