@@ -25,6 +25,7 @@ class DevConfig(Config):
     JWT_SECRET_KEY = os.environ.get(
         "JWT_SECRET_KEY", "dev-secret-key-that-is-long-enough"
     )
+    RATELIMIT_ENABLED = False
 
 
 class ProdConfig(Config):
