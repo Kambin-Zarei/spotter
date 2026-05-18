@@ -12,17 +12,29 @@ from marshmallow import (
 
 class EventSchema(Schema):
     id = fields.Integer(dump_only=True)
-    title = fields.String(required=True)
+    title = fields.String(
+        required=True, error_messages={"required": "Title is required"}
+    )
     description = fields.String(load_default="")
+    location = fields.String(
+        required=True, error_messages={"required": "Location is required"}
+    )
+    room = fields.String(load_default=None)
     event_time = fields.AwareDateTime(
         required=True,
         format="iso",
+        error_messages={"required": "Event time is required"},
         validate=validate.Range(
-            min=(datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA)
+            min=(datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA),
+            error="Event time must be at least 2 hours from now",
         ),
     )
     duration_minutes = fields.Integer(
-        required=True, validate=validate.Range(min=MIN_EVENT_DURATION)
+        required=True,
+        error_messages={"required": "Duration is required"},
+        validate=validate.Range(
+            min=MIN_EVENT_DURATION, error="Duration must be at least 15 minutes"
+        ),
     )
     category = fields.String(required=True)
     user_id = fields.Integer(dump_only=True)
@@ -30,9 +42,11 @@ class EventSchema(Schema):
 
 
 class CreateEventSchema(EventSchema):
-    coordinates = fields.List(fields.Float(), required=True)
-    timezone = fields.String(required=True)
-
+    coordinates = fields.List(
+        fields.Float(),
+        required=True,
+        error_messages={"required": "Coordinates are required"},
+    )
     @validates_schema
     def validate_coordinates(self, data, **kwargs):
         if data["coordinates"] is None or len(data["coordinates"]) != 2:
@@ -54,10 +68,23 @@ class EventResponseSchema(EventSchema):
 
 
 class NearbyEventsQuerySchema(Schema):
-    longitude = fields.Float(required=True, validate=validate.Range(min=-180, max=180))
-    latitude = fields.Float(required=True, validate=validate.Range(min=-90, max=90))
+    longitude = fields.Float(
+        required=True,
+        validate=validate.Range(
+            min=-180, max=180, error="Longitude must be between -180 and 180"
+        ),
+    )
+    latitude = fields.Float(
+        required=True,
+        validate=validate.Range(
+            min=-90, max=90, error="Latitude must be between -90 and 90"
+        ),
+    )
     radius_meters = fields.Float(
-        required=True, validate=validate.Range(min=0, min_inclusive=False)
+        required=True,
+        validate=validate.Range(
+            min=0, min_inclusive=False, error="Radius must be greater than 0 meters"
+        ),
     )
 
 
