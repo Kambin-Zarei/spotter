@@ -39,6 +39,8 @@
   flex-direction: column;
   gap: 2px;
   flex: 1;
+  min-width: 0;
+  overflow-x: auto;
   padding-right: 17px;
 }
 
@@ -60,14 +62,14 @@
   color: var(--color-text-muted);
 }
 
-.deleteBtn {
-  font-weight: lighter;
-  transition: color 100ms ease;
-}
-
 .expandCollapseBtn {
   padding-right: 20px;
   font-size: 1rem;
+}
+
+.deleteBtn {
+  font-weight: lighter;
+  transition: color 100ms ease;
 }
 
 .deleteBtn:hover {
@@ -79,4 +81,21 @@
   flex-direction: column;
   padding-left: 81px;
   font-style: italic;
+}
+
+.location {
+  margin-top: 5px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.address {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: normal;
+}
+
+.room {
+  font-size: 0.8rem;
+  color: var(--color-accent-secondary);
 }

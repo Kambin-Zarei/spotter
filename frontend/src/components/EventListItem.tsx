@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import styles from './EventListItem.module.css';
 import { type EventResponse } from '../api/events.ts';
+import { formatLocation } from '../lib/location.ts';
 
 export default function EventListItem({
   event,
@@ -56,8 +57,19 @@ export default function EventListItem({
       {isExpanded && (
         <div className={styles.bottomHalf}>
           <p className={styles.description}>{event.description}</p>
-          {/* TODO: Deal with human-readable location strings later */}
-          {/* <p className={styles.location}>{location}</p> */}
+          {event.location &&
+            (() => {
+              const fmt = formatLocation(event.location);
+              return (
+                <>
+                  <p className={styles.location}>{fmt.name}</p>
+                  {fmt.address && (
+                    <p className={styles.address}>{fmt.address}</p>
+                  )}
+                </>
+              );
+            })()}
+          {event.room && <p className={styles.room}>{event.room}</p>}
         </div>
       )}
     </div>

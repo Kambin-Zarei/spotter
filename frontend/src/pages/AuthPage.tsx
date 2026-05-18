@@ -1,4 +1,5 @@
-import styles from './Auth.module.css';
+import styles from './AuthPage.module.css';
+import axios from 'axios';
 import { Link } from 'react-router-dom';
 
 export interface AuthPageProps {
@@ -13,6 +14,7 @@ export interface AuthPageProps {
   setEmail: React.Dispatch<React.SetStateAction<string>>;
   password: string;
   setPassword: React.Dispatch<React.SetStateAction<string>>;
+  error: string[] | null;
 }
 
 export function AuthPage(props: AuthPageProps) {
@@ -40,6 +42,15 @@ export function AuthPage(props: AuthPageProps) {
             {props.buttonText}
           </button>
         </form>
+        {props.error && props.error.length > 0 && (
+          <ul className={styles.errorList}>
+            {props.error.map((msg, i) => (
+              <li key={i} className={styles.errorItem}>
+                {msg}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className={styles.linkPrompt}>
           {props.linkPrompt}
           <Link className={styles.linkLabel} to={props.linkTo}>
@@ -49,4 +60,29 @@ export function AuthPage(props: AuthPageProps) {
       </div>
     </div>
   );
+}
+
+export function extractErrorMessage(e: unknown): string[] {
+  if (!axios.isAxiosError(e)) {
+    return ['A problem has occurred, please try again later.'];
+  }
+  const data = e.response?.data as Record<string, unknown> | undefined;
+  if (!data) {
+    return ['A problem has occurred, please try again later.'];
+  }
+  if (typeof data.message === 'string') {
+    return [data.message];
+  }
+  if (typeof data.errors === 'object' && data.errors) {
+    const json = (data.errors as Record<string, unknown>).json;
+    if (typeof json === 'object' && json) {
+      const msgs = Object.values(json as Record<string, unknown>)
+        .flat()
+        .filter((m): m is string => typeof m === 'string');
+      if (msgs.length > 0) {
+        return msgs;
+      }
+    }
+  }
+  return ['A problem has occurred, please try again later.'];
 }
