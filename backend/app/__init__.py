@@ -27,8 +27,8 @@ def create_app(config_name):
         )
 
     api = Api(app)
-    api.register_blueprint(auth_bp)
-    api.register_blueprint(events_bp)
+    api.register_blueprint(auth_bp, url_prefix="/api/auth")
+    api.register_blueprint(events_bp, url_prefix="/api/events")
 
     Migrate(app, db)
 
