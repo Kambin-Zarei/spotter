@@ -100,6 +100,7 @@ export function Dashboard() {
   const [category, setCategory] = useState<string>('');
   const [catOpen, setCatOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [events, setEvents] = useState<EventResponse[] | null>(null);
   const [tileLayerUrl, setTileLayerUrl] = useState(DEFAULT_LAYER_URL);
   const [loading, setLoading] = useState(false);
@@ -185,12 +186,17 @@ export function Dashboard() {
           </MapControl>
         )}
         <MapControl position="topright">
-          <div className={styles.filters}>
+          <button
+            className={styles.filterToggle}
+            onClick={() => setFilterOpen(!filterOpen)}
+            aria-label="Toggle filters"
+          >
+            {filterOpen ? 'Close' : 'Filters'}
+          </button>
+          <div className={`${styles.filters}${filterOpen ? ' ' + styles.filtersOpen : ''}`}>
             <div className={styles.catDropdown} ref={catRef}>
               <button
-                className={
-                  category ? styles.catTriggerActive : styles.catTrigger
-                }
+                className={category ? styles.catTriggerActive : styles.catTrigger}
                 onClick={() => setCatOpen(!catOpen)}
               >
                 {category || 'Category'}

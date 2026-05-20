@@ -57,3 +57,25 @@
   text-align: center;
   color: var(--color-text-muted);
 }
+
+@media (max-width: 768px) {
+  .page {
+    height: auto;
+    min-height: calc(100vh - 60px);
+    overflow: auto;
+  }
+
+  .content {
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .left {
+    padding-right: 0;
+  }
+
+  .noEventsText {
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+  }
+}

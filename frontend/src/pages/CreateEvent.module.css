@@ -269,3 +269,27 @@
     opacity: 1;
   }
 }
+
+@media (max-width: 768px) {
+  .page {
+    padding: 10px 16px 30px;
+  }
+
+  .title {
+    font-size: 32px;
+  }
+
+  .content {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .preview {
+    position: static;
+  }
+}
