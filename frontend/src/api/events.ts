@@ -48,9 +48,10 @@ export async function getNearbyEvents(
   longitude: number,
   latitude: number,
   radius_meters: number,
+  category?: string,
 ): Promise<NearbyEventsResponse> {
-  const res = await client.get(
-    `/events/nearby?longitude=${longitude}&latitude=${latitude}&radius_meters=${radius_meters}`,
-  );
+  let url = `/events/nearby?longitude=${longitude}&latitude=${latitude}&radius_meters=${radius_meters}`;
+  if (category) url += `&category=${encodeURIComponent(category)}`;
+  const res = await client.get(url);
   return res.data;
 }

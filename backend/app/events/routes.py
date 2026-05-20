@@ -95,18 +95,21 @@ def get_nearby_events(query_data):
     point = WKTElement(
         f"POINT({query_data['longitude']} {query_data['latitude']})", srid=4326
     )
+    filters = [
+        ST_DWithin(
+            cast(Event.coordinates, Geography),
+            cast(point, Geography),
+            query_data["radius_meters"],
+        ),
+        Event.event_time
+        + func.make_interval(0, 0, 0, 0, 0, Event.duration_minutes)
+        > func.now(),
+    ]
+    if query_data.get("category"):
+        filters.append(Event.category == query_data["category"])
     nearby_events = (
         db.session.execute(
-            db.select(Event).where(
-                ST_DWithin(
-                    cast(Event.coordinates, Geography),
-                    cast(point, Geography),
-                    query_data["radius_meters"],
-                ),
-                Event.event_time
-                + func.make_interval(0, 0, 0, 0, 0, Event.duration_minutes)
-                > func.now(),
-            )
+            db.select(Event).where(*filters)
         )
         .scalars()
         .all()
