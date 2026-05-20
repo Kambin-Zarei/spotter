@@ -115,3 +115,15 @@
   position: absolute;
   bottom: 4px;
 }
+
+@media (max-width: 768px) {
+  .cell.day {
+    height: auto;
+    aspect-ratio: auto;
+    padding: 6px 0;
+  }
+
+  .dot {
+    bottom: 2px;
+  }
+}

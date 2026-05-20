@@ -131,6 +131,9 @@
 }
 
 .catTrigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   background: transparent;
   border: none;
   padding: 0;
@@ -141,6 +144,11 @@
   color: var(--color-text-muted);
   cursor: pointer;
   white-space: nowrap;
+
+  &::after {
+    content: '\25BE';
+    font-size: 10px;
+  }
 
   &:hover {
     color: var(--color-accent);
@@ -199,8 +207,16 @@
 
 :global(.leaflet-popup-content) {
   width: 220px !important;
+  max-width: 85vw;
   margin: 12px 16px;
   line-height: normal;
+}
+
+@media (max-width: 768px) {
+  :global(.leaflet-popup-content) {
+    width: 180px !important;
+    margin: 10px 12px;
+  }
 }
 
 :global(.leaflet-popup-content p) {
@@ -257,4 +273,65 @@
   font-style: italic;
   line-height: 1.5;
   color: var(--color-text-muted);
+}
+
+.filterToggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .filterToggle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px 12px;
+    border: 0.5px solid var(--color-border);
+    font-size: 11px;
+    font-family: inherit;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    background: var(--color-bg);
+    cursor: pointer;
+  }
+
+  .filters {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .filtersOpen {
+    display: flex;
+  }
+
+  .catDropdown {
+    width: 100%;
+    border-bottom: none;
+    box-shadow: none;
+  }
+
+  .catTrigger,
+  .catTriggerActive {
+    width: 100%;
+  }
+
+  .filterPill {
+    width: 100%;
+    border-top: none;
+    box-shadow: none;
+  }
+
+  .radiusSlider {
+    flex: 1;
+  }
+
+  .catMenu {
+    right: 0;
+    left: auto;
+  }
 }
