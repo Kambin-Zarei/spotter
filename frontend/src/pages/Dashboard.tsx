@@ -3,9 +3,16 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { VALID_CATEGORIES } from '../lib/categories.ts';
 import { formatLocation } from '../lib/location.ts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Circle, MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import {
+  Circle,
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMap,
+} from 'react-leaflet';
 import { IconCurrentLocation } from '@tabler/icons-react';
 
 import styles from './Dashboard.module.css';
@@ -91,6 +98,8 @@ export function Dashboard() {
     userLocation ? DEFAULT_RADIUS : 40_000_000,
   );
   const [category, setCategory] = useState<string>('');
+  const [catOpen, setCatOpen] = useState(false);
+  const catRef = useRef<HTMLDivElement>(null);
   const [events, setEvents] = useState<EventResponse[] | null>(null);
   const [tileLayerUrl, setTileLayerUrl] = useState(DEFAULT_LAYER_URL);
   const [loading, setLoading] = useState(false);
@@ -116,7 +125,12 @@ export function Dashboard() {
       return;
     }
 
-    getNearbyEvents(center[1], center[0], radius, category)
+    getNearbyEvents(
+      (userLocation ?? center)[1],
+      (userLocation ?? center)[0],
+      radius,
+      category,
+    )
       .then((res) => setEvents(res.events))
       .catch(() => {});
   }, [center, radius, category]);
@@ -126,6 +140,22 @@ export function Dashboard() {
       mapRef.current.setView(center, DEFAULT_ZOOM);
     }
   }, [center]);
+
+  useEffect(() => {
+    if (!catOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (catRef.current && !catRef.current.contains(e.target as Node)) {
+        setCatOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [catOpen]);
+
+  const handleCatSelect = useCallback((val: string) => {
+    setCategory(val);
+    setCatOpen(false);
+  }, []);
 
   return (
     <div className={styles.page}>
@@ -156,35 +186,56 @@ export function Dashboard() {
         )}
         <MapControl position="topright">
           <div className={styles.filters}>
-            <div className={styles.filterPill}>
-              <select
-                className={styles.filterSelect}
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
+            <div className={styles.catDropdown} ref={catRef}>
+              <button
+                className={
+                  category ? styles.catTriggerActive : styles.catTrigger
+                }
+                onClick={() => setCatOpen(!catOpen)}
               >
-                <option value="">All categories</option>
-                {VALID_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                {category || 'Category'}
+              </button>
+              {catOpen && (
+                <div className={styles.catMenu}>
+                  <div
+                    className={
+                      !category ? styles.catItemActive : styles.catItem
+                    }
+                    onClick={() => handleCatSelect('')}
+                  >
+                    All
+                  </div>
+                  {VALID_CATEGORIES.map((c) => (
+                    <div
+                      key={c}
+                      className={
+                        c === category ? styles.catItemActive : styles.catItem
+                      }
+                      onClick={() => handleCatSelect(c)}
+                    >
+                      {c}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className={styles.filterPill}>
-              <span className={styles.filterLabel}>Radius</span>
-              <input
-                type="range"
-                className={styles.radiusSlider}
-                min={100}
-                max={5000}
-                step={100}
-                value={radius}
-                onChange={(e) => setRadius(parseInt(e.target.value))}
-              />
-              <span className={styles.filterValue}>
-                {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`}
-              </span>
-            </div>
+            {userLocation && (
+              <div className={styles.filterPill}>
+                <span className={styles.filterLabel}>Radius</span>
+                <input
+                  type="range"
+                  className={styles.radiusSlider}
+                  min={100}
+                  max={5000}
+                  step={100}
+                  value={radius}
+                  onChange={(e) => setRadius(parseInt(e.target.value))}
+                />
+                <span className={styles.filterValue}>
+                  {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`}
+                </span>
+              </div>
+            )}
           </div>
         </MapControl>
         <TileLayer
