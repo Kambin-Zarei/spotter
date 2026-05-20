@@ -1,4 +1,4 @@
-from app.events.constants import MIN_EVENT_DURATION, MIN_EVENT_TIME_DELTA
+from app.events.constants import MIN_EVENT_DURATION, MIN_EVENT_TIME_DELTA, VALID_CATEGORIES
 from datetime import datetime, timezone
 from geoalchemy2.shape import to_shape
 from marshmallow import (
@@ -36,7 +36,13 @@ class EventSchema(Schema):
             min=MIN_EVENT_DURATION, error="Duration must be at least 15 minutes"
         ),
     )
-    category = fields.String(required=True)
+    category = fields.String(
+        required=True,
+        validate=validate.OneOf(
+            VALID_CATEGORIES,
+            error="Category must be one of: " + ", ".join(VALID_CATEGORIES),
+        ),
+    )
     user_id = fields.Integer(dump_only=True)
     created_at = fields.DateTime(dump_only=True)
 
@@ -84,6 +90,13 @@ class NearbyEventsQuerySchema(Schema):
         required=True,
         validate=validate.Range(
             min=0, min_inclusive=False, error="Radius must be greater than 0 meters"
+        ),
+    )
+    category = fields.String(
+        load_default=None,
+        validate=validate.OneOf(
+            VALID_CATEGORIES,
+            error="Category must be one of: " + ", ".join(VALID_CATEGORIES),
         ),
     )
 

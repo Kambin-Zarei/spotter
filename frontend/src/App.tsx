@@ -5,6 +5,7 @@ import Navbar from './components/Navbar.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { setNavigate } from './lib/navigate.ts';
 import { CreateEvent } from './pages/CreateEvent.tsx';
+import { Dashboard } from './pages/Dashboard.tsx';
 import { Login } from './pages/Login.tsx';
 import { MyEvents } from './pages/MyEvents.tsx';
 import { Register } from './pages/Register.tsx';
@@ -22,7 +23,7 @@ export default function App() {
       <Routes>
         <Route
           path="/"
-          element={user ? <h1>Home</h1> : <Navigate to="/login" />}
+          element={user ? <Dashboard /> : <Navigate to="/login" />}
         />
         <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
         <Route

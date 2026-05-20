@@ -9,7 +9,7 @@ event = {
     "coordinates": [-73.9857, 40.7484],
     "event_time": (datetime.now(timezone.utc) + timedelta(hours=5)).isoformat(),
     "duration_minutes": 16,
-    "category": "Extracurricular",
+    "category": "Social",
 }
 
 

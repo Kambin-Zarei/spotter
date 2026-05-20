@@ -1,18 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import styles from './CreateEvent.module.css';
 import { createEvent } from '../api/events.ts';
+import { VALID_CATEGORIES } from '../lib/categories.ts';
 import { formatLocation } from '../lib/location.ts';
 import { extractErrorMessage } from './AuthPage.tsx';
-
-const CATEGORIES = [
-  'Academic',
-  'Arts',
-  'Food',
-  'Networking',
-  'Social',
-  'Sports',
-  'Wellness',
-];
 
 const MIN_DATETIME = new Date(Date.now() + 2 * 60 * 60 * 1000)
   .toISOString()
@@ -44,8 +35,13 @@ export function CreateEvent() {
       return;
     }
     try {
-      const res = await fetch(`/api/geocode/search?q=${encodeURIComponent(value)}&limit=4`);
-      if (!res.ok) { setSuggestions([]); return; }
+      const res = await fetch(
+        `/api/geocode/search?q=${encodeURIComponent(value)}&limit=4`,
+      );
+      if (!res.ok) {
+        setSuggestions([]);
+        return;
+      }
       const data = await res.json();
       setSuggestions(data.results ?? []);
     } catch {
@@ -127,7 +123,12 @@ export function CreateEvent() {
         <div className={styles.successBanner}>
           <div className={styles.successTimerBar} />
           <span>"{successTitle}" created successfully.</span>
-          <button className={styles.successClose} onClick={() => setSuccessTitle(null)}>×</button>
+          <button
+            className={styles.successClose}
+            onClick={() => setSuccessTitle(null)}
+          >
+            ×
+          </button>
         </div>
       )}
 
@@ -223,7 +224,7 @@ export function CreateEvent() {
               <option value="" disabled>
                 Select a category
               </option>
-              {CATEGORIES.map((c) => (
+              {VALID_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -265,7 +266,11 @@ export function CreateEvent() {
               {locFmt && (
                 <div>
                   <div className={styles.previewLocation}>{locFmt.name}</div>
-                  {locFmt.address && <div className={styles.previewAddress}>{locFmt.address}</div>}
+                  {locFmt.address && (
+                    <div className={styles.previewAddress}>
+                      {locFmt.address}
+                    </div>
+                  )}
                 </div>
               )}
               {room && <div className={styles.previewRoom}>{room}</div>}
