@@ -5,9 +5,11 @@ import { VALID_CATEGORIES } from '../lib/categories.ts';
 import { formatLocation } from '../lib/location.ts';
 import { extractErrorMessage } from './AuthPage.tsx';
 
-const MIN_DATETIME = new Date(Date.now() + 2 * 60 * 60 * 1000)
-  .toISOString()
-  .slice(0, 16);
+interface GeocodeSuggestion {
+  display_name: string;
+  lon: string;
+  lat: string;
+}
 
 export function CreateEvent() {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
@@ -19,7 +21,7 @@ export function CreateEvent() {
   const [eventTime, setEventTime] = useState('');
   const [duration, setDuration] = useState('');
   const [category, setCategory] = useState('');
-  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [successTitle, setSuccessTitle] = useState<string | null>(null);
 
@@ -42,7 +44,7 @@ export function CreateEvent() {
         setSuggestions([]);
         return;
       }
-      const data = await res.json();
+      const data: { results: GeocodeSuggestion[] } = await res.json();
       setSuggestions(data.results ?? []);
     } catch {
       setSuggestions([]);
@@ -56,7 +58,7 @@ export function CreateEvent() {
     debounceRef.current = setTimeout(() => fetchSuggestions(value), 400);
   }
 
-  function handleSelectSuggestion(item: any) {
+  function handleSelectSuggestion(item: GeocodeSuggestion) {
     setLocation(item.display_name);
     setCoordinates([parseFloat(item.lon), parseFloat(item.lat)]);
     setSuggestions([]);
@@ -166,7 +168,7 @@ export function CreateEvent() {
               />
               {suggestions.length > 0 && (
                 <div className={styles.autocompleteDropdown}>
-                  {suggestions.map((s, i) => (
+                  {suggestions.map((s: GeocodeSuggestion, i) => (
                     <div
                       key={i}
                       className={styles.autocompleteItem}
@@ -196,7 +198,9 @@ export function CreateEvent() {
               <input
                 className={styles.input}
                 type="datetime-local"
-                min={MIN_DATETIME}
+                min={new Date(Date.now() + 2 * 60 * 60 * 1000)
+                  .toISOString()
+                  .slice(0, 16)}
                 value={eventTime}
                 onChange={(e) => setEventTime(e.target.value)}
               />

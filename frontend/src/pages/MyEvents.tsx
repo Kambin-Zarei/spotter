@@ -41,7 +41,7 @@ export function MyEvents() {
   useEffect(() => {
     getMyEvents()
       .then(setEvents)
-      .catch(console.error)
+      .catch()
       .finally(() => setLoading(false));
   }, []);
 
@@ -50,7 +50,7 @@ export function MyEvents() {
       .then(() => {
         setEvents((prev) => prev?.filter((e) => e.id !== id) ?? null);
       })
-      .catch(console.error);
+      .catch();
   }
 
   return (
@@ -66,17 +66,17 @@ export function MyEvents() {
             </div>
             <div className={styles.widget}>
               <Calendar
-              month={month}
-              year={year}
-              selectedDate={selectedDate}
-              eventDays={eventDays}
-              onMonthChange={setMonth}
-              onYearChange={setYear}
-              onDateSelect={setSelectedDate}
-            />
+                month={month}
+                year={year}
+                selectedDate={selectedDate}
+                eventDays={eventDays}
+                onMonthChange={setMonth}
+                onYearChange={setYear}
+                onDateSelect={setSelectedDate}
+              />
+            </div>
           </div>
-        </div>
-        <main className={styles.events}>
+          <main className={styles.events}>
             {loading ? null : filteredEvents && filteredEvents.length > 0 ? (
               filteredEvents.map((event: EventResponse) => (
                 <EventListItem

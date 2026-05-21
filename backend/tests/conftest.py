@@ -18,10 +18,10 @@ def client(app, _db):
 @pytest.fixture
 def _db(app):
     with app.app_context():
-        db.session.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
         db.create_all()
-        yield db
-        db.session.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
-        db.session.execute(text("CREATE SCHEMA public"))
-        db.session.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+        db.session.commit()
+        yield
+        db.session.rollback()
+        db.session.execute(text("DELETE FROM events"))
+        db.session.execute(text("DELETE FROM users"))
         db.session.commit()
