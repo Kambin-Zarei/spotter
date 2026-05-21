@@ -11,4 +11,4 @@ cache = Cache()
 limiter = Limiter(
     key_func=get_remote_address, default_limits=["10000 per day", "1000 per hour"]
 )
-bg_scheduler = BackgroundScheduler()
+bg_scheduler = BackgroundScheduler(daemon=True)

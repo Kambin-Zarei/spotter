@@ -8,6 +8,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
+RUN chmod +x start.sh
 
 EXPOSE 8080
-CMD ["sh", "-c", "flask db upgrade && gunicorn -w 4 -b 0.0.0.0:8080 run:app"]
+CMD ["./start.sh"]

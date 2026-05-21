@@ -35,13 +35,14 @@ def create_app(config_name):
     cache.init_app(app)
     limiter.init_app(app)
     if config_name != "testing":
-        bg_scheduler.start()
-        bg_scheduler.add_job(
-            stale_events_cleanup,
-            "interval",
-            minutes=STALE_EVENT_CLEANUP_INTERVAL_MINUTES,
-            args=[app],
-        )
+        if not bg_scheduler.running:
+            bg_scheduler.start()
+            bg_scheduler.add_job(
+                stale_events_cleanup,
+                "interval",
+                minutes=STALE_EVENT_CLEANUP_INTERVAL_MINUTES,
+                args=[app],
+            )
 
     api = Api(app)
     api.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -70,5 +71,9 @@ def create_app(config_name):
             "frame-ancestors 'none'"
         )
         return response
+
+    @app.route("/health")
+    def health():
+        return {"status": "ok"}, 200
 
     return app
