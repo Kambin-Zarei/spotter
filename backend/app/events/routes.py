@@ -7,6 +7,7 @@ from app.schemas import (
     NearbyEventsResponseSchema,
     NearbyEventsQuerySchema,
 )
+from flask import request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from flask_smorest import abort
 from geoalchemy2 import Geography, WKTElement
@@ -15,6 +16,32 @@ from sqlalchemy import cast, func
 from timezonefinder import TimezoneFinder
 
 tf = TimezoneFinder(in_memory=True)
+
+NEARBY_KEYS_SET = "nearby:cache:keys"
+
+
+def _track_nearby_key():
+    try:
+        client = getattr(cache.cache, "_client", None)
+        if client is None:
+            return
+        backend_prefix = getattr(cache.cache, "key_prefix", "flask_cache_")
+        client.sadd(NEARBY_KEYS_SET, f"{backend_prefix}nearby:{request.full_path}")
+    except Exception:
+        pass
+
+
+def clear_nearby_cache():
+    try:
+        client = getattr(cache.cache, "_client", None)
+        if client is None:
+            return
+        keys = client.smembers(NEARBY_KEYS_SET)
+        if keys:
+            client.delete(*keys)
+            client.delete(NEARBY_KEYS_SET)
+    except Exception:
+        pass
 
 
 @bp.route("/", methods=["POST"])
@@ -39,6 +66,7 @@ def create_event(event_data):
     )
     db.session.add(event)
     db.session.commit()
+    clear_nearby_cache()
     return event
 
 
@@ -84,13 +112,14 @@ def delete_event(event_id):
         abort(403, message="unable to delete event")
     db.session.delete(event)
     db.session.commit()
+    clear_nearby_cache()
     return
 
 
 @bp.route("/nearby", methods=["GET"])
 @bp.arguments(NearbyEventsQuerySchema, location="query")
 @bp.response(200, NearbyEventsResponseSchema)
-@cache.cached(query_string=True)
+@cache.cached(key_prefix="nearby:", query_string=True)
 def get_nearby_events(query_data):
     point = WKTElement(
         f"POINT({query_data['longitude']} {query_data['latitude']})", srid=4326
@@ -114,6 +143,7 @@ def get_nearby_events(query_data):
         .scalars()
         .all()
     )
+    _track_nearby_key()
     return {
         "message": f"{len(nearby_events)} events found in a {query_data['radius_meters']:.2f} meter radius",
         "events": nearby_events,
