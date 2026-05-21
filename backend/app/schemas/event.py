@@ -28,7 +28,7 @@ class EventSchema(Schema):
     )
 
     @validates("event_time")
-    def validate_event_time(self, value):
+    def validate_event_time(self, value, **kwargs):
         min_time = datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA
         if value < min_time:
             raise ValidationError("Event time must be at least 2 hours from now")
