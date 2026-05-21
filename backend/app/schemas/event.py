@@ -5,6 +5,7 @@ from marshmallow import (
     fields,
     Schema,
     validate,
+    validates,
     validates_schema,
     ValidationError,
 )
@@ -24,11 +25,14 @@ class EventSchema(Schema):
         required=True,
         format="iso",
         error_messages={"required": "Event time is required"},
-        validate=validate.Range(
-            min=(datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA),
-            error="Event time must be at least 2 hours from now",
-        ),
     )
+
+    @validates("event_time")
+    def validate_event_time(self, value, **kwargs):
+        min_time = datetime.now(timezone.utc) + MIN_EVENT_TIME_DELTA
+        if value < min_time:
+            raise ValidationError("Event time must be at least 2 hours from now")
+
     duration_minutes = fields.Integer(
         required=True,
         error_messages={"required": "Duration is required"},

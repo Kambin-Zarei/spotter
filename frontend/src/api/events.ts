@@ -41,7 +41,7 @@ export async function getMyEvents(): Promise<EventResponse[]> {
 }
 
 export async function deleteEvent(id: number): Promise<void> {
-  const res = await client.delete(`/events/${id}`);
+  await client.delete(`/events/${id}`);
 }
 
 export async function getNearbyEvents(

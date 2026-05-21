@@ -14,7 +14,21 @@ from flask_smorest import Api
 def create_app(config_name):
     app = Flask(__name__)
     app.config.from_object(config[config_name])
-    CORS(app, origins="*", supports_credentials=True)
+    if config_name == "production":
+        if not app.config.get("JWT_SECRET_KEY"):
+            raise RuntimeError(
+                "JWT_SECRET_KEY environment variable must be set in production"
+            )
+        if not app.config.get("SECRET_KEY"):
+            raise RuntimeError(
+                "SECRET_KEY environment variable must be set in production"
+            )
+        if not app.config.get("CORS_ORIGINS"):
+            raise RuntimeError(
+                "CORS_ORIGINS environment variable must be set in production"
+            )
+
+    CORS(app, origins=app.config["CORS_ORIGINS"], supports_credentials=True)
 
     db.init_app(app)
     jwt.init_app(app)
@@ -35,5 +49,26 @@ def create_app(config_name):
     api.register_blueprint(geocode_bp, url_prefix="/api/geocode")
 
     Migrate(app, db)
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "0"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if config_name == "production":
+            response.headers["Strict-Transport-Security"] = (
+                "max-age=31536000;includeSubDomains"
+            )
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self';"
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+            "img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; "
+            "connect-src 'self' https://nominatim.openstreetmap.org; "
+            "font-src 'self' data:; "
+            "frame-ancestors 'none'"
+        )
+        return response
 
     return app

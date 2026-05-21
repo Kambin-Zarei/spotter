@@ -17,8 +17,9 @@ import { IconCurrentLocation } from '@tabler/icons-react';
 
 import styles from './Dashboard.module.css';
 
-const DEFAULT_CENTER: [number, number] = [44.9778, -93.265];
+const DEFAULT_CENTER: [number, number] = [39.8283, -98.5795];
 const DEFAULT_ZOOM: number = 16;
+const FALLBACK_ZOOM: number = 4;
 const DEFAULT_RADIUS = 5000; // meters
 const DEFAULT_LAYER_URL: string =
   'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
@@ -54,7 +55,7 @@ function MapControl({
   const containerRef = useRef<HTMLDivElement>(document.createElement('div'));
 
   useEffect(() => {
-    const control = L.control({ position });
+    const control = new L.Control({ position });
     control.onAdd = () => {
       L.DomEvent.disableClickPropagation(containerRef.current);
       L.DomEvent.disableScrollPropagation(containerRef.current);
@@ -102,9 +103,8 @@ export function Dashboard() {
   const catRef = useRef<HTMLDivElement>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [events, setEvents] = useState<EventResponse[] | null>(null);
-  const [tileLayerUrl, setTileLayerUrl] = useState(DEFAULT_LAYER_URL);
-  const [loading, setLoading] = useState(false);
-  const mapRef = useRef<L.Map | null>(null);
+  const mapRef = useRef<L.Map>(null!);
+  const userToggledZoom = useRef(false);
 
   useEffect(() => {
     if (!('geolocation' in navigator)) {
@@ -137,10 +137,14 @@ export function Dashboard() {
   }, [center, radius, category]);
 
   useEffect(() => {
-    if (center && mapRef.current) {
-      mapRef.current.setView(center, DEFAULT_ZOOM);
+    if (center && mapRef.current && !userToggledZoom.current) {
+      mapRef.current.setView(
+        center,
+        userLocation ? DEFAULT_ZOOM : FALLBACK_ZOOM,
+      );
     }
-  }, [center]);
+    userToggledZoom.current = false;
+  }, [center, userLocation]);
 
   useEffect(() => {
     if (!catOpen) return;
@@ -165,7 +169,7 @@ export function Dashboard() {
         center={center ?? DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
         zoomControl={false}
-        ref={mapRef}
+        ref={mapRef as any}
       >
         <MapControl position="topleft">
           <ZoomControls mapRef={mapRef} />
@@ -193,10 +197,14 @@ export function Dashboard() {
           >
             {filterOpen ? 'Close' : 'Filters'}
           </button>
-          <div className={`${styles.filters}${filterOpen ? ' ' + styles.filtersOpen : ''}`}>
+          <div
+            className={`${styles.filters}${filterOpen ? ' ' + styles.filtersOpen : ''}`}
+          >
             <div className={styles.catDropdown} ref={catRef}>
               <button
-                className={category ? styles.catTriggerActive : styles.catTrigger}
+                className={
+                  category ? styles.catTriggerActive : styles.catTrigger
+                }
                 onClick={() => setCatOpen(!catOpen)}
               >
                 {category || 'Category'}
@@ -245,7 +253,7 @@ export function Dashboard() {
           </div>
         </MapControl>
         <TileLayer
-          url={tileLayerUrl}
+          url={DEFAULT_LAYER_URL}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         />
         {events?.map((event, i) => {
@@ -277,7 +285,12 @@ export function Dashboard() {
               icon={redIcon}
               eventHandlers={{
                 click: (e) => {
+                  userToggledZoom.current = true;
                   setCenter([e.latlng.lat, e.latlng.lng]);
+                  mapRef.current?.setView(
+                    [e.latlng.lat, e.latlng.lng],
+                    DEFAULT_ZOOM,
+                  );
                 },
               }}
             >
@@ -290,7 +303,7 @@ export function Dashboard() {
                     `${timeStr} \u2013 ${endStr}`}
                 </p>
                 <p className={styles.popupLoc}>
-                  {event.location.split(',')[0]}
+                  {formatLocation(event.location).name}
                   {event.room ? ', ' + event.room : ''}
                 </p>
                 <hr className={styles.popupSep} />

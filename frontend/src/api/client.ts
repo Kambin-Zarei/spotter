@@ -3,7 +3,7 @@ import { redirect } from '../lib/navigate.ts';
 
 const client = axios.create({
   baseURL: '/api',
-  timeout: 1000,
+  timeout: 10000,
 });
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem('access_token');

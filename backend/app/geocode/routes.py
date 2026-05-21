@@ -1,9 +1,12 @@
-import sys
+import logging
+from app.extensions import limiter
 from app.geocode import geocode_bp as bp
 from marshmallow import Schema, fields, validate
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 import json
+
+logger = logging.getLogger(__name__)
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
@@ -26,13 +29,16 @@ class GeocodeResponseSchema(Schema):
 @bp.route("/search", methods=["GET"])
 @bp.arguments(GeocodeQuerySchema, location="query")
 @bp.response(200, GeocodeResponseSchema)
+@limiter.limit("30 per minute")
 def search(query_data):
-    params = urlencode({
-        "q": query_data["q"],
-        "format": "json",
-        "limit": query_data["limit"],
-        "addressdetails": "1",
-    })
+    params = urlencode(
+        {
+            "q": query_data["q"],
+            "format": "json",
+            "limit": query_data["limit"],
+            "addressdetails": "1",
+        }
+    )
     req = Request(
         f"{NOMINATIM_URL}?{params}",
         headers={
@@ -44,7 +50,7 @@ def search(query_data):
         with urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode())
     except Exception as e:
-        print(f"[geocode] Nominatim error: {type(e).__name__}: {e}", file=sys.stderr)
+        logger.warning("Nominatim error: %s: %s", type(e).__name__, e)
         return {"results": []}
 
     results = [
