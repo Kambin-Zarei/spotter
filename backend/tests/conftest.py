@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from app import create_app
 from app.extensions import db
 from sqlalchemy import text
@@ -22,6 +26,7 @@ def _db(app):
         db.session.commit()
         yield
         db.session.rollback()
+        db.session.execute(text("DELETE FROM refresh_token"))
         db.session.execute(text("DELETE FROM events"))
         db.session.execute(text("DELETE FROM users"))
         db.session.commit()
