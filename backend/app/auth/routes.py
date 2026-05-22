@@ -9,7 +9,7 @@ from app.schemas.auth import (
 )
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from flask import after_this_request, current_app
 from flask_jwt_extended import (
     create_access_token,
@@ -22,6 +22,7 @@ from flask_jwt_extended import (
 from flask_smorest import abort
 from sqlalchemy.exc import IntegrityError
 
+ROTATION_THRESHOLD = timedelta(seconds=30)
 password_hasher = PasswordHasher()
 
 
@@ -146,11 +147,13 @@ def refresh():
         },
     )
 
-    db.session.delete(expired)
-    new_refresh_token = _create_and_store_refresh_token(str(expired.user.id))
-    db.session.commit()
+    age = datetime.now(timezone.utc) - expired.created_at
+    if age > ROTATION_THRESHOLD:
+        db.session.delete(expired)
+        new_refresh_token = _create_and_store_refresh_token(str(expired.user.id))
+        db.session.commit()
+        _set_refresh_cookie(new_refresh_token)
 
-    _set_refresh_cookie(new_refresh_token)
     return {"access_token": new_access_token}
 
 

@@ -1,16 +1,18 @@
 import {
+  type AuthData,
+  login as auth_login,
+  register as auth_register,
+} from '../api/auth.ts';
+
+import { accessToken, client, setAccessToken } from '../api/client.ts';
+
+import {
   createContext,
   useContext,
   useEffect,
   useState,
   type ReactNode,
 } from 'react';
-
-import {
-  type AuthData,
-  login as auth_login,
-  register as auth_register,
-} from '../api/auth.ts';
 
 interface User {
   id: number;
@@ -20,8 +22,8 @@ interface User {
 
 interface AuthContract {
   user: User | null;
-  token: string | null;
   loading: boolean;
+  sessionLoading: boolean;
   login: (data: AuthData) => Promise<void>;
   register: (data: AuthData) => Promise<void>;
   logout: () => void;
@@ -45,31 +47,32 @@ export function useAuth() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {
-    const t = localStorage.getItem('access_token');
-    if (!t) return null;
-    return decodeUser(t);
+    if (!accessToken) return null;
+    return decodeUser(accessToken);
   });
-  const [token, setToken] = useState(localStorage.getItem('access_token'));
   const [loading, setLoading] = useState<boolean>(false);
+  const [sessionLoading, setSessionLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const onStorage = () => {
-      const t = localStorage.getItem('access_token');
-      if (!t) {
-        setToken(null);
+    async function restoreSession() {
+      try {
+        const res = await client.get('/auth/me');
+        setUser(res.data);
+      } catch {
         setUser(null);
+      } finally {
+        setSessionLoading(false);
       }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    }
+
+    restoreSession();
   }, []);
 
   async function login(data: AuthData) {
     setLoading(true);
     try {
       const res = await auth_login(data);
-      localStorage.setItem('access_token', res.access_token);
-      setToken(res.access_token);
+      setAccessToken(res.access_token);
       setUser(decodeUser(res.access_token));
     } finally {
       setLoading(false);
@@ -80,8 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const res = await auth_register(data);
-      localStorage.setItem('access_token', res.access_token);
-      setToken(res.access_token);
+      setAccessToken(res.access_token);
       setUser(decodeUser(res.access_token));
     } finally {
       setLoading(false);
@@ -89,14 +91,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout() {
-    localStorage.removeItem('access_token');
-    setToken(null);
+    client.delete('/auth/logout');
+    setAccessToken(null);
     setUser(null);
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, login, register, logout }}
+      value={{ user, loading, sessionLoading, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>

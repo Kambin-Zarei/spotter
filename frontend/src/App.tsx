@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-import { Navigate, Routes, Route, useNavigate } from 'react-router-dom';
 import EventsLayout from './components/EventsLayout.tsx';
 import Navbar from './components/Navbar.tsx';
 import { useAuth } from './context/AuthContext.tsx';
@@ -9,14 +7,17 @@ import { Dashboard } from './pages/Dashboard.tsx';
 import { Login } from './pages/Login.tsx';
 import { MyEvents } from './pages/MyEvents.tsx';
 import { Register } from './pages/Register.tsx';
+import { useEffect } from 'react';
+import { Navigate, Routes, Route, useNavigate } from 'react-router-dom';
 
 export default function App() {
-  const { user } = useAuth();
+  const { sessionLoading, user } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
     setNavigate(navigate);
   }, []);
 
+  if (sessionLoading) return null;
   return (
     <>
       <Navbar />
