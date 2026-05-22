@@ -11,9 +11,7 @@ class RegisterSchema(Schema):
     )
     password = fields.String(
         required=True,
-        validate=validate.Length(
-            min=8, error="Password must be at least 8 characters"
-        ),
+        validate=validate.Length(min=8, error="Password must be at least 8 characters"),
     )
 
 
@@ -23,4 +21,10 @@ class LoginSchema(Schema):
 
 
 class AuthSuccessSchema(Schema):
-    access_token = fields.String()
+    access_token = fields.String(dump_only=True)
+
+
+class MeResponseSchema(Schema):
+    id = fields.Integer(dump_only=True)
+    email = fields.String(dump_only=True)
+    role = fields.String(dump_only=True)

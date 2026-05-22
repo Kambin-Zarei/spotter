@@ -1,2 +1,3 @@
-from .user import User
 from .event import Event
+from .refresh_token import RefreshToken
+from .user import User

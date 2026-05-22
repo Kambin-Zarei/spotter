@@ -4,7 +4,7 @@ import pytest
 def test_register_success(client):
     response = client.post(
         "/api/auth/register",
-        json={"email": "test123@school.edu", "password": "password"},
+        json={"email": "test123@school.edu", "password": "password123"},
     )
 
     assert response.status_code == 201

@@ -1,14 +1,53 @@
 from app.auth import auth_bp as bp
 from app.extensions import db, limiter
-from app.models import User
-from app.schemas.auth import AuthSuccessSchema, LoginSchema, RegisterSchema
+from app.models import RefreshToken, User
+from app.schemas.auth import (
+    AuthSuccessSchema,
+    LoginSchema,
+    MeResponseSchema,
+    RegisterSchema,
+)
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
-from flask_jwt_extended import create_access_token
+from datetime import datetime, timezone
+from flask import after_this_request, current_app
+from flask_jwt_extended import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    jwt_required,
+    get_jwt,
+    get_jwt_identity,
+)
 from flask_smorest import abort
 from sqlalchemy.exc import IntegrityError
 
 password_hasher = PasswordHasher()
+
+
+def _create_and_store_refresh_token(user_id):
+    refresh_token = create_refresh_token(identity=str(user_id))
+    decoded = decode_token(refresh_token)
+    expires_at = (
+        datetime.now(timezone.utc) + current_app.config["JWT_REFRESH_TOKEN_EXPIRES"]
+    )
+    db.session.add(
+        RefreshToken(user_id=user_id, jti=decoded["jti"], expires_at=expires_at)
+    )
+    return refresh_token
+
+
+def _set_refresh_cookie(refresh_token):
+    @after_this_request
+    def set_cookie(response):
+        response.set_cookie(
+            "refresh_token",
+            refresh_token,
+            httponly=True,
+            secure=current_app.config["JWT_COOKIE_SECURE"],
+        )
+
+        return response
 
 
 @bp.route("/register", methods=["POST"])
@@ -28,7 +67,12 @@ def register(register_data):
     access_token = create_access_token(
         identity=str(user.id),
         additional_claims={"email": user.email, "role": user.role},
+        fresh=True,
     )
+    refresh_token = _create_and_store_refresh_token(str(user.id))
+    db.session.commit()
+
+    _set_refresh_cookie(refresh_token)
     return {"access_token": access_token}
 
 
@@ -51,4 +95,74 @@ def login(login_data):
         identity=str(user.id),
         additional_claims={"email": user.email, "role": user.role},
     )
+
+    refresh_token = _create_and_store_refresh_token(str(user.id))
+    db.session.commit()
+
+    _set_refresh_cookie(refresh_token)
     return {"access_token": access_token}
+
+
+@bp.route("/logout")
+@bp.response(200, None)
+@jwt_required(refresh=True)
+def logout():
+    jti = get_jwt()["jti"]
+    token = db.session.execute(
+        db.select(RefreshToken).where(RefreshToken.jti == jti)
+    ).scalar_one_or_none()
+
+    if not token:
+        abort(401)
+
+    db.session.delete(token)
+    db.session.commit()
+
+    @after_this_request
+    def unset_cookie(response):
+        response.delete_cookie("refresh_token")
+        return response
+
+    return {}
+
+
+@bp.route("/refresh", methods=["POST"])
+@bp.response(200, AuthSuccessSchema)
+@jwt_required(refresh=True)
+def refresh():
+    jti = get_jwt().get("jti")
+    expired = db.session.execute(
+        db.select(RefreshToken).where(RefreshToken.jti == jti)
+    ).scalar_one_or_none()
+
+    if not expired:
+        abort(401)
+
+    new_access_token = create_access_token(
+        identity=str(expired.user.id),
+        additional_claims={
+            "email": expired.user.email,
+            "role": expired.user.role,
+        },
+    )
+
+    db.session.delete(expired)
+    new_refresh_token = _create_and_store_refresh_token(str(expired.user.id))
+    db.session.commit()
+
+    _set_refresh_cookie(new_refresh_token)
+    return {"access_token": new_access_token}
+
+
+@bp.route("/me", methods=["GET"])
+@bp.response(200, MeResponseSchema)
+@jwt_required()
+def me():
+    user_id = get_jwt_identity()
+    user = db.session.execute(
+        db.select(User).where(User.id == int(user_id))
+    ).scalar_one_or_none()
+    if not user:
+        abort(401)
+
+    return {"id": user_id, "email": user.email, "role": user.role}
