@@ -17,4 +17,6 @@ class Event(db.Model):
     duration_minutes = db.Column(db.Integer, nullable=False)
     category = db.Column(db.String(100), nullable=False)
     user_id = db.Column(db.ForeignKey("users.id"))
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(
+        db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )

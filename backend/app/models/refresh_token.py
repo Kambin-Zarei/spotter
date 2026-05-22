@@ -11,4 +11,6 @@ class RefreshToken(db.Model):
     user = relationship("User", back_populates="refresh_tokens")
     jti = db.Column(db.String(36), nullable=False)
     expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(
+        db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
