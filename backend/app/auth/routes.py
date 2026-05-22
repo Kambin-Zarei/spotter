@@ -103,7 +103,7 @@ def login(login_data):
     return {"access_token": access_token}
 
 
-@bp.route("/logout")
+@bp.route("/logout", methods=["DELETE"])
 @bp.response(200, None)
 @jwt_required(refresh=True)
 def logout():
