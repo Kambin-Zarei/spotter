@@ -45,7 +45,7 @@ client.interceptors.response.use(null, async (error) => {
     }
 
     if (isRefreshing) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         refreshQueue.push((token: string) => {
           error.config.headers['Authorization'] = `Bearer ${token}`;
           resolve(client(error.config));
@@ -57,7 +57,7 @@ client.interceptors.response.use(null, async (error) => {
     try {
       const res = await client.post('/auth/refresh');
       accessToken = res.data.access_token;
-      drainQueue(accessToken);
+      drainQueue(accessToken!);
       error.config.headers['Authorization'] = `Bearer ${accessToken}`;
       return client(error.config);
     } catch {
