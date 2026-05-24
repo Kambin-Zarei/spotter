@@ -1,11 +1,25 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useState } from 'react';
 import styles from './Navbar.module.css';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dark, setDark] = useState(
+    () => localStorage.getItem('theme') !== 'light',
+  );
+
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    localStorage.setItem('theme', next ? 'dark' : 'light');
+    document.documentElement.setAttribute(
+      'data-theme',
+      next ? 'dark' : 'light',
+    );
+  }
 
   function handleLinkClick() {
     setMenuOpen(false);
@@ -25,21 +39,38 @@ export default function Navbar() {
         <span />
         <span />
       </button>
-      <div className={`${styles.links}${menuOpen ? ' ' + styles.linksOpen : ''}`}>
+      <div
+        className={`${styles.links}${menuOpen ? ' ' + styles.linksOpen : ''}`}
+      >
         {user ? (
           <>
-            <Link to="/" className={styles.link} onClick={handleLinkClick}>
+            <Link
+              to="/"
+              className={styles.link + (pathname === '/' ? ' ' + styles.linkActive : '')}
+              onClick={handleLinkClick}
+            >
               Dashboard
             </Link>
-            <Link to="/events/my-events" className={styles.link} onClick={handleLinkClick}>
+            <Link
+              to="/events/my-events"
+              className={styles.link + (pathname.startsWith('/events/my-events') ? ' ' + styles.linkActive : '')}
+              onClick={handleLinkClick}
+            >
               My Events
             </Link>
-            <Link to="/events/create" className={styles.link} onClick={handleLinkClick}>
+            <Link
+              to="/events/create"
+              className={styles.link + (pathname.startsWith('/events/create') ? ' ' + styles.linkActive : '')}
+              onClick={handleLinkClick}
+            >
               Create Event
             </Link>
             <div className={styles.divider} />
             <button
-              onClick={() => { logout(); setMenuOpen(false); }}
+              onClick={() => {
+                logout();
+                setMenuOpen(false);
+              }}
               className={`${styles.link} ${styles.logout}`}
             >
               Logout
@@ -47,14 +78,30 @@ export default function Navbar() {
           </>
         ) : (
           <>
-            <Link to="/login" className={styles.link} onClick={handleLinkClick}>
+            <Link
+              to="/login"
+              className={styles.link + (pathname.startsWith('/login') ? ' ' + styles.linkActive : '')}
+              onClick={handleLinkClick}
+            >
               Login
             </Link>
-            <Link to="/register" className={styles.link} onClick={handleLinkClick}>
+            <Link
+              to="/register"
+              className={styles.link + (pathname.startsWith('/register') ? ' ' + styles.linkActive : '')}
+              onClick={handleLinkClick}
+            >
               Register
             </Link>
           </>
         )}
+        <div className={styles.divider} />
+        <div className={styles.themeToggle}>
+          <span className={styles.toggleLabel}>Dark</span>
+          <label className={styles.switch}>
+            <input type="checkbox" checked={dark} onChange={toggleTheme} />
+            <span className={styles.slider} />
+          </label>
+        </div>
       </div>
     </nav>
   );
