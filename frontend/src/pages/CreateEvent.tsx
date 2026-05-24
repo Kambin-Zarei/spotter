@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import styles from './CreateEvent.module.css';
+import { client } from '../api/client.ts';
 import { createEvent } from '../api/events.ts';
 import { VALID_CATEGORIES } from '../lib/categories.ts';
 import { formatLocation } from '../lib/location.ts';
 import { extractErrorMessage } from './AuthPage.tsx';
+import Dropdown from '../components/Dropdown.tsx';
+import Calendar from '../components/Calendar.tsx';
 
 interface GeocodeSuggestion {
   display_name: string;
@@ -11,19 +14,35 @@ interface GeocodeSuggestion {
   lat: string;
 }
 
+const MONTHS = Array.from({ length: 12 }, (_, i) =>
+  new Date(1984, i).toLocaleString('en-US', { month: 'long' }),
+);
+
 export function CreateEvent() {
+  const now = new Date();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [room, setRoom] = useState('');
   const [coordinates, setCoordinates] = useState<[number, number] | null>(null);
-  const [eventTime, setEventTime] = useState('');
   const [duration, setDuration] = useState('');
   const [category, setCategory] = useState('');
   const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
   const [successTitle, setSuccessTitle] = useState<string | null>(null);
+  const [calMonth, setCalMonth] = useState(
+    now.toLocaleString('en-US', { month: 'long' }),
+  );
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [selectedDate, setSelectedDate] = useState<number | null>(
+    now.getDate(),
+  );
+  const [selectedTime, setSelectedTime] = useState(() => {
+    const t = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    return `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  });
 
   useEffect(() => {
     if (!successTitle) return;
@@ -37,14 +56,10 @@ export function CreateEvent() {
       return;
     }
     try {
-      const res = await fetch(
-        `/api/geocode/search?q=${encodeURIComponent(value)}&limit=4`,
+      const res = await client.get(
+        `/geocode/search?q=${encodeURIComponent(value)}&limit=4`,
       );
-      if (!res.ok) {
-        setSuggestions([]);
-        return;
-      }
-      const data: { results: GeocodeSuggestion[] } = await res.json();
+      const data = res.data;
       setSuggestions(data.results ?? []);
     } catch {
       setSuggestions([]);
@@ -69,7 +84,7 @@ export function CreateEvent() {
     if (!title) errs.push('Title is required.');
     if (!coordinates)
       errs.push('Please select a location from the suggestions.');
-    if (!eventTime) errs.push('Event time is required.');
+    if (!selectedDate || !selectedTime) errs.push('Event time is required.');
     if (!duration || parseInt(duration) < 15)
       errs.push('Duration must be at least 15 minutes.');
     if (!category) errs.push('Category is required.');
@@ -78,6 +93,7 @@ export function CreateEvent() {
       return;
     }
     setErrors([]);
+    setLoading(true);
 
     try {
       await createEvent({
@@ -86,7 +102,12 @@ export function CreateEvent() {
         location,
         room: room || null,
         coordinates: coordinates!,
-        event_time: new Date(eventTime).toISOString(),
+        event_time: new Date(
+          calYear,
+          MONTHS.indexOf(calMonth),
+          selectedDate!,
+          ...selectedTime.split(':').map(Number),
+        ).toISOString(),
         duration_minutes: parseInt(duration),
         category,
       });
@@ -96,23 +117,34 @@ export function CreateEvent() {
       setLocation('');
       setRoom('');
       setCoordinates(null);
-      setEventTime('');
+      setCalMonth(now.toLocaleString('en-US', { month: 'long' }));
+      setCalYear(now.getFullYear());
+      setSelectedDate(null);
+      setSelectedTime('');
       setDuration('');
       setCategory('');
     } catch (err) {
       setErrors(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   }
 
-  const previewTime = eventTime
-    ? new Date(eventTime).toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : null;
+  const previewTime =
+    selectedDate && selectedTime
+      ? new Date(
+          calYear,
+          MONTHS.indexOf(calMonth),
+          selectedDate,
+          ...selectedTime.split(':').map(Number),
+        ).toLocaleDateString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : null;
 
   const locFmt = location ? formatLocation(location) : null;
 
@@ -125,12 +157,6 @@ export function CreateEvent() {
         <div className={styles.successBanner}>
           <div className={styles.successTimerBar} />
           <span>"{successTitle}" created successfully.</span>
-          <button
-            className={styles.successClose}
-            onClick={() => setSuccessTitle(null)}
-          >
-            ×
-          </button>
         </div>
       )}
 
@@ -192,17 +218,25 @@ export function CreateEvent() {
             />
           </div>
 
+          <div className={styles.field}>
+            <label className={styles.label}>Date</label>
+            <Calendar
+              month={calMonth}
+              year={calYear}
+              selectedDate={selectedDate}
+              onMonthChange={setCalMonth}
+              onYearChange={setCalYear}
+              onDateSelect={setSelectedDate}
+            />
+          </div>
           <div className={styles.row}>
             <div className={styles.field}>
-              <label className={styles.label}>Date & Time</label>
+              <label className={styles.label}>Time</label>
               <input
                 className={styles.input}
-                type="datetime-local"
-                min={new Date(Date.now() + 2 * 60 * 60 * 1000)
-                  .toISOString()
-                  .slice(0, 16)}
-                value={eventTime}
-                onChange={(e) => setEventTime(e.target.value)}
+                type="time"
+                value={selectedTime}
+                onChange={(e) => setSelectedTime(e.target.value)}
               />
             </div>
             <div className={styles.field}>
@@ -211,7 +245,7 @@ export function CreateEvent() {
                 className={styles.input}
                 type="number"
                 min="15"
-                placeholder="60"
+                placeholder="15"
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
               />
@@ -220,45 +254,41 @@ export function CreateEvent() {
 
           <div className={styles.field}>
             <label className={styles.label}>Category</label>
-            <select
-              className={styles.select}
+            <Dropdown
+              options={VALID_CATEGORIES.map((c) => ({ value: c, label: c }))}
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="" disabled>
-                Select a category
-              </option>
-              {VALID_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={setCategory}
+              placeholder="Select a category"
+            />
           </div>
 
           {errors.length > 0 && (
-            <div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {errors.map((e, i) => (
-                <p
-                  key={i}
-                  style={{
-                    color: 'var(--color-accent)',
-                    fontSize: '0.85rem',
-                    fontStyle: 'italic',
-                  }}
-                >
+                <p key={i} className={styles.error}>
                   {e}
                 </p>
               ))}
             </div>
           )}
 
-          <button className={styles.submit} onClick={handleSubmit}>
-            Create Event →
-          </button>
+          {loading ? (
+            <button className={styles.btnLoading} disabled>
+              <span className={styles.dots}>
+                <span className={styles.dot} />
+                <span className={styles.dot} />
+                <span className={styles.dot} />
+              </span>
+            </button>
+          ) : (
+            <button className={styles.submit} onClick={handleSubmit}>
+              Create Event →
+            </button>
+          )}
         </div>
 
         <div className={styles.preview}>
+          <div className={styles.previewSep}>— ◆ —</div>
           {title || location || category ? (
             <div className={styles.previewCard}>
               {category && (
