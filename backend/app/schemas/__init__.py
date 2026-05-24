@@ -5,3 +5,8 @@ from .event import (
     NearbyEventsQuerySchema,
     NearbyEventsResponseSchema,
 )
+from .geocode import (
+    GeocodeItemSchema,
+    GeocodeQuerySchema,
+    GeocodeResponseSchema,
+)

@@ -1,4 +1,8 @@
-from app.events.constants import MIN_EVENT_DURATION, MIN_EVENT_TIME_DELTA, VALID_CATEGORIES
+from app.events.constants import (
+    MIN_EVENT_DURATION,
+    MIN_EVENT_TIME_DELTA,
+    VALID_CATEGORIES,
+)
 from datetime import datetime, timezone
 from geoalchemy2.shape import to_shape
 from marshmallow import (
@@ -57,6 +61,7 @@ class CreateEventSchema(EventSchema):
         required=True,
         error_messages={"required": "Coordinates are required"},
     )
+
     @validates_schema
     def validate_coordinates(self, data, **kwargs):
         if data["coordinates"] is None or len(data["coordinates"]) != 2:

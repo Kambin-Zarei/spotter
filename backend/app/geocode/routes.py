@@ -1,7 +1,7 @@
 import logging
-from app.extensions import limiter
+from app.extensions import cache, limiter
 from app.geocode import geocode_bp as bp
-from marshmallow import Schema, fields, validate
+from app.schemas import GeocodeQuerySchema, GeocodeResponseSchema
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 import json
@@ -11,24 +11,10 @@ logger = logging.getLogger(__name__)
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 
-class GeocodeQuerySchema(Schema):
-    q = fields.String(required=True, validate=validate.Length(min=1))
-    limit = fields.Integer(load_default=4, validate=validate.Range(min=1, max=10))
-
-
-class GeocodeItemSchema(Schema):
-    display_name = fields.String()
-    lon = fields.String()
-    lat = fields.String()
-
-
-class GeocodeResponseSchema(Schema):
-    results = fields.List(fields.Nested(GeocodeItemSchema))
-
-
 @bp.route("/search", methods=["GET"])
 @bp.arguments(GeocodeQuerySchema, location="query")
 @bp.response(200, GeocodeResponseSchema)
+@cache.cached(query_string=True)
 @limiter.limit("30 per minute")
 def search(query_data):
     params = urlencode(
