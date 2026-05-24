@@ -1,129 +1,305 @@
 .calendar {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-bottom: 30px;
-  max-width: 800px;
+  flex-shrink: 0;
+  position: relative;
 }
 
-.header {
+.calHeader {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  margin-bottom: 4px;
 }
 
-.nav {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: center;
-  width: 100%;
-}
-
-.monthYear {
-  width: fit-content;
-  font-size: 1.1rem;
+.monthBtn {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.2rem;
+  font-weight: 600;
   font-style: italic;
-  font-weight: bold;
-  text-align: center;
-  border-bottom: 1px dashed color-mix(in srgb, var(--color-border), black 10%);
-  transition: border 100ms ease;
+  color: var(--color-text);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--color-accent);
+  }
 }
 
-.monthYear:hover {
-  border-bottom: 2px solid black;
-}
-
-.guillemet {
-  padding: 0 5px;
-  font-size: 1.5rem;
-}
-
-
-.pickers {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
+.yearBtn {
+  font-family: "EB Garamond", serif;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: block;
   width: 100%;
+  text-align: center;
+  margin: 4px 0 10px;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--color-accent);
+  }
 }
 
-.select {
-  flex: 1;
-  padding: 3px 10px;
-  background-color: var(--color-background);
-  border: 1px solid var(--color-border);
+.calNav {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  cursor: pointer;
+  color: var(--color-text-muted);
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  font-family: "Cormorant Garamond", serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 150ms, border-color 150ms;
+  flex-shrink: 0;
+
+  &:hover {
+    color: var(--color-accent);
+  }
+}
+
+.pickerNavBtnHidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sep {
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: var(--color-border);
+  margin-bottom: 12px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  font-size: 0.9rem;
 }
 
-.weekday {
-  font-size: 0.7rem;
+.dow {
+  font-family: "EB Garamond", serif;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
   color: var(--color-text-muted);
+  padding: 0 0 8px;
+  border-bottom: 0.5px solid var(--color-border);
+  margin-bottom: 2px;
 }
 
-.cell {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.cell.day {
-  aspect-ratio: 1;
-  height: 40px;
-  font-size: 0.8rem;
+.day {
+  font-family: "EB Garamond", serif;
+  font-size: 12px;
+  text-align: center;
+  padding: 7px 0 12px;
+  cursor: pointer;
+  color: var(--color-text-muted);
   position: relative;
-}
-
-.cell.day:not(.empty) {
-  outline: 0px solid var(--color-border);
+  transition: color 120ms;
 
   &:hover {
-    outline: 1px solid var(--color-border);
+    color: var(--color-text);
   }
 }
 
-.span {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  aspect-ratio: 1;
-  height: 60%;
+.otherMonth {
+  color: var(--color-border);
+  cursor: default;
+
+  &:hover {
+    color: var(--color-border);
+  }
 }
 
-.cell.day.today {
-  font-weight: bold;
-  font-style: italic;
-  border-bottom: 1px solid black;
-}
-
-.cell.day.selected {
-  background-color: var(--color-bg-alt);
+.today {
   color: var(--color-accent);
 }
 
-.dot {
+.today::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border: 0.5px solid var(--color-accent);
+  opacity: 0.5;
+}
+
+.selected {
+  color: var(--color-accent);
+}
+
+.selected::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0.5px solid var(--color-accent);
+}
+
+.today.selected::before {
+  border-radius: 50%;
+  border-color: var(--color-accent);
+}
+
+.dayNum {
+  position: relative;
+  z-index: 1;
+}
+
+.diamond {
+  display: none;
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 5px;
   height: 5px;
-  border-radius: 50%;
-  background-color: var(--color-accent);
+  background: var(--color-accent);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  opacity: 0.55;
+}
+
+.hasEvents .diamond {
+  display: block;
+}
+
+.selected .diamond {
+  opacity: 1;
+}
+
+.picker {
   position: absolute;
-  bottom: 4px;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  z-index: 10;
+  padding: 14px;
+}
+
+.pickerTitle {
+  font-family: "EB Garamond", serif;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.pickerYearGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+.pickerItem {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 7px 4px;
+  text-align: center;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.pickerItemActive {
+  color: var(--color-accent);
+  border-bottom: 0.5px solid var(--color-accent);
+}
+
+.pickerItemDisabled {
+  color: var(--color-border);
+  cursor: default;
+
+  &:hover {
+    color: var(--color-border);
+  }
+}
+
+.pickerNav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.pickerNavBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  font-family: "Cormorant Garamond", serif;
+  padding: 0 4px;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--color-accent);
+  }
+}
+
+.pickerRange {
+  font-family: "EB Garamond", serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.pickerClose {
+  display: block;
+  margin: 12px auto 0;
+  background: none;
+  border: none;
+  border-bottom: 0.5px solid var(--color-border);
+  cursor: pointer;
+  font-family: "EB Garamond", serif;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  padding: 2px 0;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--color-accent);
+  }
 }
 
 @media (max-width: 768px) {
-  .cell.day {
-    height: auto;
-    aspect-ratio: auto;
-    padding: 6px 0;
-  }
-
-  .dot {
-    bottom: 2px;
+  .calendar {
+    width: 100%;
   }
 }
