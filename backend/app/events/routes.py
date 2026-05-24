@@ -1,5 +1,5 @@
 from app.events import events_bp as bp
-from app.extensions import cache, db, limiter
+from app.extensions import cache, db
 from app.models import Event, User
 from app.schemas import (
     CreateEventSchema,
@@ -130,19 +130,12 @@ def get_nearby_events(query_data):
             cast(point, Geography),
             query_data["radius_meters"],
         ),
-        Event.event_time
-        + func.make_interval(0, 0, 0, 0, 0, Event.duration_minutes)
+        Event.event_time + func.make_interval(0, 0, 0, 0, 0, Event.duration_minutes)
         > func.now(),
     ]
     if query_data.get("category"):
         filters.append(Event.category == query_data["category"])
-    nearby_events = (
-        db.session.execute(
-            db.select(Event).where(*filters)
-        )
-        .scalars()
-        .all()
-    )
+    nearby_events = db.session.execute(db.select(Event).where(*filters)).scalars().all()
     _track_nearby_key()
     return {
         "message": f"{len(nearby_events)} events found in a {query_data['radius_meters']:.2f} meter radius",

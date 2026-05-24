@@ -1,5 +1,5 @@
 from app.auth import auth_bp as bp
-from app.extensions import db, limiter
+from app.extensions import cache, db, limiter
 from app.models import RefreshToken, User
 from app.schemas.auth import (
     AuthSuccessSchema,
@@ -10,7 +10,7 @@ from app.schemas.auth import (
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
 from datetime import datetime, timedelta, timezone
-from flask import after_this_request, current_app
+from flask import after_this_request, current_app, request
 from flask_jwt_extended import (
     create_access_token,
     create_refresh_token,
@@ -70,7 +70,7 @@ def register(register_data):
         additional_claims={"email": user.email, "role": user.role},
         fresh=True,
     )
-    refresh_token = _create_and_store_refresh_token(str(user.id))
+    refresh_token = _create_and_store_refresh_token(user.id)
     db.session.commit()
 
     _set_refresh_cookie(refresh_token)
@@ -97,7 +97,7 @@ def login(login_data):
         additional_claims={"email": user.email, "role": user.role},
     )
 
-    refresh_token = _create_and_store_refresh_token(str(user.id))
+    refresh_token = _create_and_store_refresh_token(user.id)
     db.session.commit()
 
     _set_refresh_cookie(refresh_token)
@@ -106,18 +106,23 @@ def login(login_data):
 
 @bp.route("/logout", methods=["DELETE"])
 @bp.response(200, None)
-@jwt_required(refresh=True)
+@jwt_required()
 def logout():
-    jti = get_jwt()["jti"]
-    token = db.session.execute(
-        db.select(RefreshToken).where(RefreshToken.jti == jti)
-    ).scalar_one_or_none()
+    claims = get_jwt()
+    jti = claims["jti"]
+    exp = claims["exp"]
+    ttl = int(exp - datetime.now(timezone.utc).timestamp())
+    cache.set(f"blocklist:{jti}", "true", timeout=max(ttl, 0))
 
-    if not token:
-        abort(401)
-
-    db.session.delete(token)
-    db.session.commit()
+    refresh_token_cookie = request.cookies.get("refresh_token")
+    if refresh_token_cookie:
+        decoded = decode_token(refresh_token_cookie)
+        token = db.session.execute(
+            db.select(RefreshToken).where(RefreshToken.jti == decoded["jti"])
+        ).scalar_one_or_none()
+        if token:
+            db.session.delete(token)
+            db.session.commit()
 
     @after_this_request
     def unset_cookie(response):
@@ -138,6 +143,10 @@ def refresh():
 
     if not expired:
         abort(401)
+    if not expired.user:
+        db.session.delete(expired)
+        db.session.commit()
+        abort(401)
 
     new_access_token = create_access_token(
         identity=str(expired.user.id),
@@ -150,7 +159,7 @@ def refresh():
     age = datetime.now(timezone.utc) - expired.created_at
     if age > ROTATION_THRESHOLD:
         db.session.delete(expired)
-        new_refresh_token = _create_and_store_refresh_token(str(expired.user.id))
+        new_refresh_token = _create_and_store_refresh_token(expired.user.id)
         db.session.commit()
         _set_refresh_cookie(new_refresh_token)
 

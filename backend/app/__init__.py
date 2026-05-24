@@ -5,7 +5,7 @@ from app.auth import auth_bp, routes as auth_routes
 from app.events import events_bp, routes as events_routes
 from app.geocode import geocode_bp, routes as geocode_routes
 from app.events.jobs import stale_events_cleanup
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
 from flask_migrate import Migrate
 from flask_smorest import Api
@@ -33,6 +33,12 @@ def create_app(config_name):
     db.init_app(app)
     jwt.init_app(app)
     cache.init_app(app)
+
+    @jwt.token_in_blocklist_loader
+    def check_if_token_revoked(jwt_header, jwt_payload):
+        jti = jwt_payload["jti"]
+        return cache.get(f"blocklist:{jti}") is not None
+
     limiter.init_app(app)
     if config_name != "testing":
         if not bg_scheduler.running:
@@ -61,9 +67,15 @@ def create_app(config_name):
             response.headers["Strict-Transport-Security"] = (
                 "max-age=31536000;includeSubDomains"
             )
+        is_doc = request.path.startswith("/api/docs")
+        script_src = (
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;"
+            if is_doc
+            else "script-src 'self';"
+        )
         response.headers["Content-Security-Policy"] = (
             "default-src 'self';"
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            f"{script_src}"
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
             "img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; "
             "connect-src 'self' https://nominatim.openstreetmap.org; "
