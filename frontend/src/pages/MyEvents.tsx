@@ -1,8 +1,26 @@
 import styles from './MyEvents.module.css';
 import { deleteEvent, type EventResponse, getMyEvents } from '../api/events.ts';
 import Calendar from '../components/Calendar.tsx';
-import EventListItem from '../components/EventListItem.tsx';
+import { formatLocation } from '../lib/location.ts';
 import { useEffect, useState } from 'react';
+
+const MONTHS = Array.from({ length: 12 }, (_, i) =>
+  new Date(1984, i).toLocaleString('en-US', { month: 'long' }),
+);
+
+function formatEventTime(event: EventResponse): string {
+  const start = new Date(event.event_time);
+  const end = new Date(start.getTime() + event.duration_minutes * 60_000);
+  const fmt: Intl.DateTimeFormatOptions = {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: event.timezone,
+  };
+  const startStr = start.toLocaleTimeString('en-US', fmt);
+  const endStr = end.toLocaleTimeString('en-US', fmt);
+  if (startStr === endStr) return startStr;
+  return `${startStr} – ${endStr}`;
+}
 
 export function MyEvents() {
   const now = new Date();
@@ -14,11 +32,9 @@ export function MyEvents() {
     now.getDate(),
   );
   const [events, setEvents] = useState<EventResponse[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const MONTHS = Array.from({ length: 12 }, (_, i) =>
-    new Date(1984, i).toLocaleString('en-US', { month: 'long' }),
-  );
   const monthIdx = MONTHS.indexOf(month);
 
   const eventDays = new Set(
@@ -39,58 +55,95 @@ export function MyEvents() {
   });
 
   useEffect(() => {
+    setError(null);
     getMyEvents()
       .then(setEvents)
-      .catch()
+      .catch(() => setError('Failed to load events'))
       .finally(() => setLoading(false));
   }, []);
 
   function handleDelete(id: number) {
+    setError(null);
     deleteEvent(id)
       .then(() => {
         setEvents((prev) => prev?.filter((e) => e.id !== id) ?? null);
       })
-      .catch();
+      .catch(() => setError('Failed to delete events'));
   }
 
+  const dateStr =
+    selectedDate !== null
+      ? `${MONTHS[monthIdx]} ${selectedDate}, ${year}`
+      : `${MONTHS[monthIdx]} ${year}`;
+
   return (
-    <>
-      <div
-        className={`${styles.page}${events && events.length > 0 ? '' : ' ' + styles.noEvents}`}
-      >
-        <div className={styles.content}>
-          <div className={styles.left}>
-            <div className={styles.headings}>
-              <h1 className={styles.title}>My Events</h1>
-              <h2 className={styles.subtitle}>Events you have created.</h2>
-            </div>
-            <div className={styles.widget}>
-              <Calendar
-                month={month}
-                year={year}
-                selectedDate={selectedDate}
-                eventDays={eventDays}
-                onMonthChange={setMonth}
-                onYearChange={setYear}
-                onDateSelect={setSelectedDate}
-              />
-            </div>
-          </div>
-          <main className={styles.events}>
-            {loading ? null : filteredEvents && filteredEvents.length > 0 ? (
-              filteredEvents.map((event: EventResponse) => (
-                <EventListItem
-                  key={event.id}
-                  event={event}
-                  onDelete={handleDelete}
-                />
-              ))
-            ) : (
-              <p className={styles.noEventsText}>No events found.</p>
-            )}
-          </main>
+    <div className={styles.page}>
+      <div className={styles.content}>
+        <div className={styles.calendarWrap}>
+          <Calendar
+            month={month}
+            year={year}
+            selectedDate={selectedDate}
+            eventDays={eventDays}
+            onMonthChange={setMonth}
+            onYearChange={setYear}
+            onDateSelect={setSelectedDate}
+          />
+        </div>
+        <div className={styles.divider} />
+        {error && <div className={styles.errorBanner}>{error}</div>}
+        <div className={styles.panel}>
+          {loading ? null : (
+            <>
+              <div className={styles.panelDate}>{dateStr}</div>
+              <div className={styles.panelCount}>
+                {!filteredEvents
+                  ? ''
+                  : filteredEvents.length === 0
+                    ? 'No events'
+                    : filteredEvents.length === 1
+                      ? '1 event'
+                      : `${filteredEvents.length} events`}
+              </div>
+              {filteredEvents && filteredEvents.length > 0 ? (
+                filteredEvents.map((event) => (
+                  <div key={event.id} className={styles.eventItem}>
+                    <div className={styles.eventCat}>{event.category}</div>
+                    <div className={styles.eventTitle}>{event.title}</div>
+                    <div className={styles.eventTime}>
+                      {formatEventTime(event)}
+                    </div>
+                    <div className={styles.eventLoc}>
+                      {(() => {
+                        const loc = formatLocation(event.location);
+                        return (
+                          <>
+                            <div>{loc.name}</div>
+                            {loc.address && <div>{loc.address}</div>}
+                            {event.room && <div>{event.room}</div>}
+                          </>
+                        );
+                      })()}
+                    </div>
+                    <div className={styles.eventDesc}>{event.description}</div>
+                    <hr className={styles.eventSep} />
+                    <button
+                      className={styles.eventRemove}
+                      onClick={() => handleDelete(event.id)}
+                    >
+                      Remove event
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className={styles.panelEmpty}>
+                  No events recorded for this day.
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -23,20 +23,22 @@ const FALLBACK_ZOOM: number = 4;
 const DEFAULT_RADIUS = 5000; // meters
 const DEFAULT_LAYER_URL: string =
   'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const DARK_LAYER_URL: string =
+  'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
 
-function ZoomControls({ mapRef }: { mapRef: React.RefObject<L.Map> }) {
+function ZoomControls({ mapRef }: { mapRef: React.RefObject<L.Map | null> }) {
   return (
     <div className={styles.zoomControls}>
       <button
         className={styles.zoomIn}
-        onClick={() => mapRef.current!.zoomIn()}
+        onClick={() => mapRef.current?.zoomIn()}
       >
         +
       </button>
       <div className={styles.sep}></div>
       <button
         className={styles.zoomOut}
-        onClick={() => mapRef.current!.zoomOut()}
+        onClick={() => mapRef.current?.zoomOut()}
       >
         &ndash;
       </button>
@@ -72,7 +74,7 @@ function MapControl({
 
 const redIcon = L.divIcon({
   className: '',
-  html: `<div style="width:12px;height:12px;background:#D42020;border:2px solid #fff;border-radius:50%;"></div>`,
+  html: `<div class="${styles.eventDot}"></div>`,
   iconSize: [12, 12],
   iconAnchor: [6, 6],
   popupAnchor: [0, -10],
@@ -82,8 +84,8 @@ const userIcon = L.divIcon({
   className: '',
   html: `
     <div style="position:relative;width:30px;height:30px;">
-      <div style="position:absolute;inset:0;background:rgba(212,32,32,0.15);border-radius:50%;animation:pulse 2s infinite;"></div>
-      <div style="position:absolute;top:7px;left:7px;width:16px;height:16px;background:#D42020;border:3px solid #fff;border-radius:50%;"></div>
+      <div class="${styles.userPulse}"></div>
+      <div class="${styles.userDot}"></div>
     </div>
   `,
   iconSize: [30, 30],
@@ -103,7 +105,18 @@ export function Dashboard() {
   const catRef = useRef<HTMLDivElement>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [events, setEvents] = useState<EventResponse[] | null>(null);
-  const mapRef = useRef<L.Map>(null!);
+  const [tileUrl, setTileUrl] = useState(() =>
+    document.documentElement.getAttribute('data-theme') === 'dark'
+      ? DARK_LAYER_URL
+      : DEFAULT_LAYER_URL,
+  );
+  const [accentColor, setAccentColor] = useState(
+    () =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--color-accent')
+        .trim() || '#D42020',
+  );
+  const mapRef = useRef<L.Map | null>(null);
   const userToggledZoom = useRef(false);
 
   useEffect(() => {
@@ -147,6 +160,24 @@ export function Dashboard() {
   }, [center, userLocation]);
 
   useEffect(() => {
+    const observer = new MutationObserver(() => {
+      const isDark =
+        document.documentElement.getAttribute('data-theme') === 'dark';
+      setTileUrl(isDark ? DARK_LAYER_URL : DEFAULT_LAYER_URL);
+      setAccentColor(
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-accent')
+          .trim() || '#D42020',
+      );
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (!catOpen) return;
     function handleClick(e: MouseEvent) {
       if (catRef.current && !catRef.current.contains(e.target as Node)) {
@@ -169,7 +200,7 @@ export function Dashboard() {
         center={center ?? DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
         zoomControl={false}
-        ref={mapRef as any}
+        ref={mapRef}
       >
         <MapControl position="topleft">
           <ZoomControls mapRef={mapRef} />
@@ -253,7 +284,7 @@ export function Dashboard() {
           </div>
         </MapControl>
         <TileLayer
-          url={DEFAULT_LAYER_URL}
+          url={tileUrl}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         />
         {events?.map((event, i) => {
@@ -283,6 +314,7 @@ export function Dashboard() {
               key={i}
               position={[event.coordinates[1], event.coordinates[0]]}
               icon={redIcon}
+              zIndexOffset={1000}
               eventHandlers={{
                 click: (e) => {
                   userToggledZoom.current = true;
@@ -318,8 +350,8 @@ export function Dashboard() {
               center={userLocation}
               radius={radius}
               pathOptions={{
-                color: '#D42020',
-                fillColor: '#D42020',
+                color: accentColor,
+                fillColor: accentColor,
                 fillOpacity: 0.1,
                 weight: 1.5,
                 opacity: 0.4,
