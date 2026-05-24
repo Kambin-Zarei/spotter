@@ -54,8 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function restoreSession() {
       try {
-        const res = await client.get('/auth/me');
-        setUser(res.data);
+        const res = await client.post('/auth/refresh');
+        setAccessToken(res.data.access_token);
+        const me = await client.get('/auth/me');
+        setUser(me.data);
       } catch {
         setUser(null);
       } finally {
