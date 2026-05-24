@@ -46,7 +46,8 @@ class TestConfig(Config):
         "SQLALCHEMY_DATABASE_URI", "postgresql://localhost/spotter_test"
     )
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
-    CACHE_TYPE = "NullCache"
+    CACHE_TYPE = "SimpleCache"
+    JWT_COOKIE_CSRF_PROTECT = False
     RATELIMIT_ENABLED = False
     CORS_ORIGINS = "*"
 
