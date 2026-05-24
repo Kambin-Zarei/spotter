@@ -1,6 +1,9 @@
 # Spotter
 
+> **Live Demo:** [https://spotter-app.up.railway.app](https://spotter-app.up.railway.app)
+
 Campus event discovery app with geospatial search.
+
 
 ## Stack
 
@@ -12,7 +15,7 @@ Campus event discovery app with geospatial search.
 - **Geospatial search** — browse events near a location with configurable radius
 - **Category filtering** — filter events by type (academic, social, sports, etc.)
 - **Interactive map** — Leaflet-based map with dark/light tile layer, custom zoom controls
-- **Event management** — create, edit, and delete your own events
+- **Event management** — create and delete your own events
 - **Calendar picker** — month/year navigation for event date selection
 - **Auth** — .edu email registration, JWT access tokens, refresh token rotation
 - **Dark mode** — theme toggle persisted across sessions
@@ -77,7 +80,7 @@ npm run dev
 
 ## API
 
-OpenAPI docs at `/docs/swagger-ui` when the backend is running.
+OpenAPI docs at `/api/docs/swagger-ui` when the backend is running.
 
 ## CI
 
