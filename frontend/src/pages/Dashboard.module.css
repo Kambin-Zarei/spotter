@@ -11,10 +11,6 @@
 }
 
 .zoomControls {
-  /* position: absolute; */
-  /* top: 15px; */
-  /* left: 15px; */
-  /* z-index: 1000; */
   display: flex;
   flex-direction: column;
   width: fit-content;
@@ -68,10 +64,6 @@
 }
 
 .filters {
-  /* position: absolute; */
-  /* top: 15px; */
-  /* right: 15px; */
-  /* z-index: 1000; */
   display: flex;
   gap: 8px;
   align-items: center;
@@ -112,6 +104,7 @@
   width: 80px;
   height: 2px;
   background: var(--color-border);
+  border: none;
   border-radius: 0;
   appearance: none;
   cursor: pointer;
@@ -177,7 +170,7 @@
 
   &::after {
     content: '\25BE';
-  font-size: 12px;
+    font-size: 12px;
   }
 
   &:hover {
@@ -348,9 +341,20 @@
 }
 
 @keyframes pulse {
-  0% { opacity: 0.15; transform: scale(1); }
-  50% { opacity: 0.25; transform: scale(1.1); }
-  100% { opacity: 0.15; transform: scale(1); }
+  0% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.25;
+    transform: scale(1.1);
+  }
+
+  100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
 }
 
 @media (max-width: 768px) {

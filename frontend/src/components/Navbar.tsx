@@ -46,21 +46,33 @@ export default function Navbar() {
           <>
             <Link
               to="/"
-              className={styles.link + (pathname === '/' ? ' ' + styles.linkActive : '')}
+              className={
+                styles.link + (pathname === '/' ? ' ' + styles.linkActive : '')
+              }
               onClick={handleLinkClick}
             >
               Dashboard
             </Link>
             <Link
               to="/events/my-events"
-              className={styles.link + (pathname.startsWith('/events/my-events') ? ' ' + styles.linkActive : '')}
+              className={
+                styles.link +
+                (pathname.startsWith('/events/my-events')
+                  ? ' ' + styles.linkActive
+                  : '')
+              }
               onClick={handleLinkClick}
             >
               My Events
             </Link>
             <Link
               to="/events/create"
-              className={styles.link + (pathname.startsWith('/events/create') ? ' ' + styles.linkActive : '')}
+              className={
+                styles.link +
+                (pathname.startsWith('/events/create')
+                  ? ' ' + styles.linkActive
+                  : '')
+              }
               onClick={handleLinkClick}
             >
               Create Event
@@ -80,14 +92,22 @@ export default function Navbar() {
           <>
             <Link
               to="/login"
-              className={styles.link + (pathname.startsWith('/login') ? ' ' + styles.linkActive : '')}
+              className={
+                styles.link +
+                (pathname.startsWith('/login') ? ' ' + styles.linkActive : '')
+              }
               onClick={handleLinkClick}
             >
               Login
             </Link>
             <Link
               to="/register"
-              className={styles.link + (pathname.startsWith('/register') ? ' ' + styles.linkActive : '')}
+              className={
+                styles.link +
+                (pathname.startsWith('/register')
+                  ? ' ' + styles.linkActive
+                  : '')
+              }
               onClick={handleLinkClick}
             >
               Register
@@ -96,11 +116,22 @@ export default function Navbar() {
         )}
         <div className={styles.divider} />
         <div className={styles.themeToggle}>
-          <span className={styles.toggleLabel}>Dark</span>
-          <label className={styles.switch}>
-            <input type="checkbox" checked={dark} onChange={toggleTheme} />
-            <span className={styles.slider} />
-          </label>
+          <button
+            className={`${styles.link} ${dark ? styles.linkActive : ''}`}
+            onClick={() => {
+              if (!dark) toggleTheme();
+            }}
+          >
+            Dark
+          </button>
+          <button
+            className={`${styles.link} ${!dark ? styles.linkActive : ''}`}
+            onClick={() => {
+              if (dark) toggleTheme();
+            }}
+          >
+            Light
+          </button>
         </div>
       </div>
     </nav>

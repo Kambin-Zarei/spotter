@@ -30,6 +30,14 @@
   width: 320px;
 }
 
+.panelWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
 .errorBanner {
   display: flex;
   align-items: center;
