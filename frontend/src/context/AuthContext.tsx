@@ -22,7 +22,6 @@ interface User {
 
 interface AuthContract {
   user: User | null;
-  loading: boolean;
   sessionLoading: boolean;
   login: (data: AuthData) => Promise<void>;
   register: (data: AuthData) => Promise<void>;
@@ -50,7 +49,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!accessToken) return null;
     return decodeUser(accessToken);
   });
-  const [loading, setLoading] = useState<boolean>(false);
   const [sessionLoading, setSessionLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -69,25 +67,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(data: AuthData) {
-    setLoading(true);
-    try {
-      const res = await auth_login(data);
-      setAccessToken(res.access_token);
-      setUser(decodeUser(res.access_token));
-    } finally {
-      setLoading(false);
-    }
+    const res = await auth_login(data);
+    setAccessToken(res.access_token);
+    setUser(decodeUser(res.access_token));
   }
 
   async function register(data: AuthData) {
-    setLoading(true);
-    try {
-      const res = await auth_register(data);
-      setAccessToken(res.access_token);
-      setUser(decodeUser(res.access_token));
-    } finally {
-      setLoading(false);
-    }
+    const res = await auth_register(data);
+    setAccessToken(res.access_token);
+    setUser(decodeUser(res.access_token));
   }
 
   function logout() {
@@ -98,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, sessionLoading, login, register, logout }}
+      value={{ user, sessionLoading, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>

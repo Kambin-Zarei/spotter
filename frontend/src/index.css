@@ -8,18 +8,24 @@
   --color-accent: #D42020;
   --color-accent-secondary: #A81818;
   --color-tag-text: #A81818;
+  --color-on-accent: #FFFFFF;
+  --color-shadow-strong: rgba(0, 0, 0, 0.50);
+  --color-shadow-weak: rgba(0, 0, 0, 0.15);
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #0A0A0A;
-  --color-bg-alt: #242424;
-  --color-surface: #141414;
-  --color-border: #242424;
-  --color-text: #FFFFFF;
-  --color-text-muted: #888888;
-  --color-accent: #F5D000;
-  --color-accent-secondary: #FFE140;
-  --color-tag-text: #FFE140;
+  --color-bg: #0c0c10;
+  /* --color-bg-alt: #18181f; */
+  --color-surface: #1c1c24;
+  --color-border: #222230;
+  --color-text: #d8d4cc;
+  --color-text-muted: #887870;
+  --color-accent: #c89050;
+  --color-accent-secondary: #a0a8b8;
+  --color-tag-text: #a0a8b8;
+  --color-on-accent: #FFFFFF;
+  --color-shadow-strong: rgba(0, 0, 0, 0.60);
+  --color-shadow-weak: rgba(0, 0, 0, 0.40);
 }
 
 * {
@@ -53,9 +59,9 @@
 }
 
 @font-face {
-  font-family: "UnifrakturMaguntia";
-  src: url("./assets/fonts/UnifrakturMaguntia/UnifrakturMaguntia-Regular.ttf") format("truetype");
-  font-weight: 100 900;
+  font-family: "Cormorant SC";
+  src: url("./assets/fonts/Cormorant_SC/CormorantSC-SemiBold.ttf") format("truetype");
+  font-weight: 600;
 }
 
 *::before,
@@ -70,13 +76,15 @@
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 #root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 
