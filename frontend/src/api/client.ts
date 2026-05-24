@@ -17,9 +17,11 @@ client.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+  const isRefresh = config.url === '/auth/refresh';
+  const cookieName = `csrf_${isRefresh ? 'refresh' : 'access'}_token`;
   const csrfToken = document.cookie
     .split('; ')
-    .find((row) => row.startsWith('csrf_access_token='))
+    .find((row) => row.startsWith(`${cookieName}=`))
     ?.split('=')[1];
   if (csrfToken) {
     config.headers['X-CSRF-TOKEN'] = csrfToken;

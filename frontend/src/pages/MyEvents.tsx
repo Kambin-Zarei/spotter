@@ -91,57 +91,61 @@ export function MyEvents() {
           />
         </div>
         <div className={styles.divider} />
-        {error && <div className={styles.errorBanner}>{error}</div>}
-        <div className={styles.panel}>
-          {loading ? null : (
-            <>
-              <div className={styles.panelDate}>{dateStr}</div>
-              <div className={styles.panelCount}>
-                {!filteredEvents
-                  ? ''
-                  : filteredEvents.length === 0
-                    ? 'No events'
-                    : filteredEvents.length === 1
-                      ? '1 event'
-                      : `${filteredEvents.length} events`}
-              </div>
-              {filteredEvents && filteredEvents.length > 0 ? (
-                filteredEvents.map((event) => (
-                  <div key={event.id} className={styles.eventItem}>
-                    <div className={styles.eventCat}>{event.category}</div>
-                    <div className={styles.eventTitle}>{event.title}</div>
-                    <div className={styles.eventTime}>
-                      {formatEventTime(event)}
-                    </div>
-                    <div className={styles.eventLoc}>
-                      {(() => {
-                        const loc = formatLocation(event.location);
-                        return (
-                          <>
-                            <div>{loc.name}</div>
-                            {loc.address && <div>{loc.address}</div>}
-                            {event.room && <div>{event.room}</div>}
-                          </>
-                        );
-                      })()}
-                    </div>
-                    <div className={styles.eventDesc}>{event.description}</div>
-                    <hr className={styles.eventSep} />
-                    <button
-                      className={styles.eventRemove}
-                      onClick={() => handleDelete(event.id)}
-                    >
-                      Remove event
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <div className={styles.panelEmpty}>
-                  No events recorded for this day.
+        <div className={styles.panelWrap}>
+          {error && <div className={styles.errorBanner}>{error}</div>}
+          <div className={styles.panel}>
+            {loading ? null : (
+              <>
+                <div className={styles.panelDate}>{dateStr}</div>
+                <div className={styles.panelCount}>
+                  {!filteredEvents
+                    ? ''
+                    : filteredEvents.length === 0
+                      ? 'No events'
+                      : filteredEvents.length === 1
+                        ? '1 event'
+                        : `${filteredEvents.length} events`}
                 </div>
-              )}
-            </>
-          )}
+                {filteredEvents && filteredEvents.length > 0 ? (
+                  filteredEvents.map((event) => (
+                    <div key={event.id} className={styles.eventItem}>
+                      <div className={styles.eventCat}>{event.category}</div>
+                      <div className={styles.eventTitle}>{event.title}</div>
+                      <div className={styles.eventTime}>
+                        {formatEventTime(event)}
+                      </div>
+                      <div className={styles.eventLoc}>
+                        {(() => {
+                          const loc = formatLocation(event.location);
+                          return (
+                            <>
+                              <div>{loc.name}</div>
+                              {loc.address && <div>{loc.address}</div>}
+                              {event.room && <div>{event.room}</div>}
+                            </>
+                          );
+                        })()}
+                      </div>
+                      <div className={styles.eventDesc}>
+                        {event.description}
+                      </div>
+                      <hr className={styles.eventSep} />
+                      <button
+                        className={styles.eventRemove}
+                        onClick={() => handleDelete(event.id)}
+                      >
+                        Remove event
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className={styles.panelEmpty}>
+                    No events recorded for this day.
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

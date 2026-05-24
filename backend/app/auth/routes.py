@@ -18,6 +18,8 @@ from flask_jwt_extended import (
     jwt_required,
     get_jwt,
     get_jwt_identity,
+    set_refresh_cookies,
+    unset_refresh_cookies,
 )
 from flask_smorest import abort
 from sqlalchemy.exc import IntegrityError
@@ -41,13 +43,7 @@ def _create_and_store_refresh_token(user_id):
 def _set_refresh_cookie(refresh_token):
     @after_this_request
     def set_cookie(response):
-        response.set_cookie(
-            "refresh_token",
-            refresh_token,
-            httponly=True,
-            secure=current_app.config["JWT_COOKIE_SECURE"],
-        )
-
+        set_refresh_cookies(response, refresh_token)
         return response
 
 
@@ -126,7 +122,7 @@ def logout():
 
     @after_this_request
     def unset_cookie(response):
-        response.delete_cookie("refresh_token")
+        unset_refresh_cookies(response)
         return response
 
     return {}

@@ -118,55 +118,7 @@
 .themeToggle {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.toggleLabel {
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.switch {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  cursor: pointer;
-
-  & input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-}
-
-.slider {
-  position: absolute;
-  inset: 0;
-  background: var(--color-border);
-  border-radius: 18px;
-  transition: background 200ms;
-
-  &::before {
-    content: '';
-    position: absolute;
-    height: 12px;
-    width: 12px;
-    left: 3px;
-    top: 3px;
-    background: var(--color-text-muted);
-    border-radius: 50%;
-    transition: transform 200ms;
-  }
-}
-
-.switch input:checked+.slider {
-  background: var(--color-accent);
-}
-
-.switch input:checked+.slider::before {
-  transform: translateX(14px);
+  gap: 12px;
 }
 
 @media (max-width: 768px) {
@@ -200,7 +152,8 @@
 
   .themeToggle {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 16px;
     padding: 12px 0;
     border-top: 0.5px solid var(--color-border);
   }
