@@ -100,6 +100,7 @@ export function Dashboard() {
   const [radius, setRadius] = useState(() =>
     userLocation ? DEFAULT_RADIUS : 40_000_000,
   );
+  const [nearbyOnly, setNearbyOnly] = useState(true);
   const [category, setCategory] = useState<string>('');
   const [catOpen, setCatOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
@@ -198,9 +199,15 @@ export function Dashboard() {
       <MapContainer
         className={styles.map}
         center={center ?? DEFAULT_CENTER}
+        minZoom={2.5}
+        maxBounds={[
+          [-90, -180],
+          [90, 180],
+        ]}
+        maxBoundsViscosity={1.0}
+        ref={mapRef}
         zoom={DEFAULT_ZOOM}
         zoomControl={false}
-        ref={mapRef}
       >
         <MapControl position="topleft">
           <ZoomControls mapRef={mapRef} />
@@ -269,16 +276,43 @@ export function Dashboard() {
                 <span className={styles.filterLabel}>Radius</span>
                 <input
                   type="range"
-                  className={styles.radiusSlider}
+                  className={`${styles.radiusSlider}${!nearbyOnly ? ' ' + styles.radiusSliderDim : ''}`}
                   min={100}
                   max={5000}
                   step={100}
                   value={radius}
+                  disabled={!nearbyOnly}
                   onChange={(e) => setRadius(parseInt(e.target.value))}
                 />
-                <span className={styles.filterValue}>
-                  {radius >= 1000 ? `${radius / 1000}km` : `${radius}m`}
+                <span
+                  className={`${styles.filterValue}${!nearbyOnly ? ' ' + styles.filterValueDim : ''}`}
+                >
+                  {nearbyOnly
+                    ? radius >= 1000
+                      ? `${radius / 1000}km`
+                      : `${radius}m`
+                    : '∞'}
                 </span>
+                <div className={styles.sigilPair}>
+                  <button
+                    className={`${styles.sigilOpt}${nearbyOnly ? ' ' + styles.sigilOptActive : ''}`}
+                    onClick={() => {
+                      setNearbyOnly(true);
+                      setRadius(DEFAULT_RADIUS);
+                    }}
+                  >
+                    Nearby
+                  </button>
+                  <button
+                    className={`${styles.sigilOpt}${!nearbyOnly ? ' ' + styles.sigilOptActive : ''}`}
+                    onClick={() => {
+                      setNearbyOnly(false);
+                      setRadius(40_000_000);
+                    }}
+                  >
+                    All
+                  </button>
+                </div>
               </div>
             )}
           </div>
