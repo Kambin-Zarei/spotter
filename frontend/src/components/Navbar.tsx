@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.tsx';
+import useAuth from '../context/useAuth.ts';
 import { useState } from 'react';
 import styles from './Navbar.module.css';
 

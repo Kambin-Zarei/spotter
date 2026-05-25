@@ -111,14 +111,19 @@ def logout():
     cache.set(f"blocklist:{jti}", "true", timeout=max(ttl, 0))
 
     refresh_token_cookie = request.cookies.get("refresh_token")
+    decoded = None
     if refresh_token_cookie:
-        decoded = decode_token(refresh_token_cookie)
-        token = db.session.execute(
-            db.select(RefreshToken).where(RefreshToken.jti == decoded["jti"])
-        ).scalar_one_or_none()
-        if token:
-            db.session.delete(token)
-            db.session.commit()
+        try:
+            decoded = decode_token(refresh_token_cookie, allow_expired=True)
+        except Exception:
+            pass
+        if decoded:
+            token = db.session.execute(
+                db.select(RefreshToken).where(RefreshToken.jti == decoded["jti"])
+            ).scalar_one_or_none()
+            if token:
+                db.session.delete(token)
+                db.session.commit()
 
     @after_this_request
     def unset_cookie(response):

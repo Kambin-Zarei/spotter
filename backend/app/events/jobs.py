@@ -1,5 +1,5 @@
 from app.extensions import db
-from app.models import Event
+from app.models import Event, RefreshToken
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 import logging

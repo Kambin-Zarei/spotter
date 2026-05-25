@@ -1,9 +1,11 @@
 from app.config import config
-from app.events.constants import STALE_EVENT_CLEANUP_INTERVAL_MINUTES
-from app.extensions import bg_scheduler, db, jwt, cache, limiter
 from app.auth import auth_bp, routes as auth_routes
 from app.events import events_bp, routes as events_routes
+from app.auth.constants import STALE_TOKENS_CLEANUP_INTERVAL_HOURS
+from app.events.constants import STALE_EVENT_CLEANUP_INTERVAL_MINUTES
+from app.extensions import bg_scheduler, db, jwt, cache, limiter
 from app.geocode import geocode_bp, routes as geocode_routes
+from app.auth.jobs import stale_tokens_cleanup
 from app.events.jobs import stale_events_cleanup
 from flask import Flask, request
 from flask_cors import CORS
@@ -43,6 +45,13 @@ def create_app(config_name):
     if config_name != "testing":
         if not bg_scheduler.running:
             bg_scheduler.start()
+            bg_scheduler.add_job(
+                stale_tokens_cleanup,
+                "interval",
+                hours=STALE_TOKENS_CLEANUP_INTERVAL_HOURS,
+                args=[app],
+            )
+
             bg_scheduler.add_job(
                 stale_events_cleanup,
                 "interval",
