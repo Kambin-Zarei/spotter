@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.tsx';
+import useAuth from '../context/useAuth.ts';
 import { extractErrorMessage } from './AuthPage.tsx';
 import styles from './AuthPage.module.css';
 
@@ -36,7 +36,9 @@ export function Register() {
         {errors.length > 0 && (
           <ul className={styles.errorList}>
             {errors.map((e, i) => (
-              <li key={i} className={styles.errorItem}>{e}</li>
+              <li key={i} className={styles.errorItem}>
+                {e}
+              </li>
             ))}
           </ul>
         )}
@@ -48,7 +50,7 @@ export function Register() {
               className={`${styles.input}${errors.length > 0 ? ' ' + styles.inputError : ''}`}
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="your@school.edu"
               disabled={loading}
             />
@@ -59,7 +61,7 @@ export function Register() {
               className={`${styles.input}${errors.length > 0 ? ' ' + styles.inputError : ''}`}
               type="password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               disabled={loading}
             />
@@ -83,7 +85,9 @@ export function Register() {
         <div className={styles.divider}>· · · · ·</div>
         <p className={styles.linkPrompt}>
           Already have an account?{' '}
-          <Link to="/login" className={styles.linkLabel}>Login</Link>
+          <Link to="/login" className={styles.linkLabel}>
+            Login
+          </Link>
         </p>
       </div>
     </div>

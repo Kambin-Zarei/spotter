@@ -1,6 +1,6 @@
 import EventsLayout from './components/EventsLayout.tsx';
 import Navbar from './components/Navbar.tsx';
-import { useAuth } from './context/AuthContext.tsx';
+import useAuth from './context/useAuth.ts';
 import { setNavigate } from './lib/navigate.ts';
 import { CreateEvent } from './pages/CreateEvent.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
@@ -15,7 +15,7 @@ export default function App() {
   const navigate = useNavigate();
   useEffect(() => {
     setNavigate(navigate);
-  }, []);
+  }, [navigate]);
 
   if (sessionLoading) return null;
   return (

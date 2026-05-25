@@ -6,43 +6,9 @@ import {
 
 import { accessToken, client, setAccessToken } from '../api/client.ts';
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { AuthContext, decodeUser, type User } from './auth.ts';
 
-interface User {
-  id: number;
-  email: string;
-  role: string | null;
-}
-
-interface AuthContract {
-  user: User | null;
-  sessionLoading: boolean;
-  login: (data: AuthData) => Promise<void>;
-  register: (data: AuthData) => Promise<void>;
-  logout: () => void;
-}
-const AuthContext = createContext<AuthContract | null>(null);
-
-function decodeUser(token: string): User | null {
-  const payload = JSON.parse(atob(token.split('.')[1]));
-  return {
-    id: Number(payload.sub),
-    email: payload.email,
-    role: payload.role ?? null,
-  };
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within AuthProvider');
-  return context;
-}
+import { useEffect, useState, type ReactNode } from 'react';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {

@@ -55,7 +55,6 @@ export function MyEvents() {
   });
 
   useEffect(() => {
-    setError(null);
     getMyEvents()
       .then(setEvents)
       .catch(() => setError('Failed to load events'))

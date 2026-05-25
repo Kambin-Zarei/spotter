@@ -46,5 +46,6 @@ def search(query_data):
             "lat": item["lat"],
         }
         for item in data
+        if "lon" in item and "lat" in item
     ]
     return {"results": results}

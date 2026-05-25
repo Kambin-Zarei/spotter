@@ -1,6 +1,7 @@
 from app.extensions import db
 from datetime import datetime, timezone
 from geoalchemy2 import Geometry
+from sqlalchemy.orm import relationship
 
 
 class Event(db.Model):
@@ -16,6 +17,7 @@ class Event(db.Model):
     timezone = db.Column(db.String(50), nullable=False)
     duration_minutes = db.Column(db.Integer, nullable=False)
     category = db.Column(db.String(100), nullable=False)
+    user = relationship("User", back_populates="events")
     user_id = db.Column(db.ForeignKey("users.id"))
     created_at = db.Column(
         db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)

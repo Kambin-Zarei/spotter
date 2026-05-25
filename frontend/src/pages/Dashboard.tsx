@@ -54,22 +54,24 @@ function MapControl({
   children: React.ReactNode;
 }) {
   const map = useMap();
-  const containerRef = useRef<HTMLDivElement>(document.createElement('div'));
+  const [container] = useState<HTMLDivElement>(() =>
+    document.createElement('div'),
+  );
 
   useEffect(() => {
     const control = new L.Control({ position });
     control.onAdd = () => {
-      L.DomEvent.disableClickPropagation(containerRef.current);
-      L.DomEvent.disableScrollPropagation(containerRef.current);
-      return containerRef.current;
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      return container;
     };
     control.addTo(map);
     return () => {
       control.remove();
     };
-  }, [map, position]);
+  }, [container, map, position]);
 
-  return createPortal(children, containerRef.current);
+  return createPortal(children, container);
 }
 
 const redIcon = L.divIcon({
@@ -119,6 +121,7 @@ export function Dashboard() {
   );
   const mapRef = useRef<L.Map | null>(null);
   const userToggledZoom = useRef(false);
+  const fetchRef = useRef(0);
 
   useEffect(() => {
     if (!('geolocation' in navigator)) {
@@ -139,16 +142,18 @@ export function Dashboard() {
     if (center == null) {
       return;
     }
-
+    const id = ++fetchRef.current;
     getNearbyEvents(
       (userLocation ?? center)[1],
       (userLocation ?? center)[0],
       radius,
       category,
     )
-      .then((res) => setEvents(res.events))
+      .then((res) => {
+        if (id === fetchRef.current) setEvents(res.events);
+      })
       .catch(() => {});
-  }, [center, radius, category]);
+  }, [category, center, radius, userLocation]);
 
   useEffect(() => {
     if (center && mapRef.current && !userToggledZoom.current) {

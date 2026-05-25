@@ -31,10 +31,16 @@ client.interceptors.request.use((config) => {
 
 let isRefreshing = false;
 let refreshQueue: ((token: string) => void)[] = [];
+let refreshRejects: ((err: unknown) => void)[] = [];
 
 function drainQueue(token: string) {
   refreshQueue.forEach((resolve) => resolve(token));
   refreshQueue = [];
+}
+
+function rejectQueue(err: unknown) {
+  refreshRejects.forEach((reject) => reject(err));
+  refreshRejects = [];
 }
 
 client.interceptors.response.use(null, async (error) => {
@@ -47,11 +53,12 @@ client.interceptors.response.use(null, async (error) => {
     }
 
     if (isRefreshing) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         refreshQueue.push((token: string) => {
           error.config.headers['Authorization'] = `Bearer ${token}`;
           resolve(client(error.config));
         });
+        refreshRejects.push(reject);
       });
     }
 
@@ -62,11 +69,12 @@ client.interceptors.response.use(null, async (error) => {
       drainQueue(accessToken!);
       error.config.headers['Authorization'] = `Bearer ${accessToken}`;
       return client(error.config);
-    } catch {
+    } catch (err) {
       accessToken = null;
       refreshQueue = [];
+      rejectQueue(err);
       redirect('/login');
-      return Promise.reject(error);
+      return Promise.reject(err);
     } finally {
       isRefreshing = false;
     }
